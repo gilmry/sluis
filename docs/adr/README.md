@@ -62,6 +62,7 @@ ceux qui sont amendés le disent dans leur ligne.
 | [ADR-042](ADR-042-identites-sans-pki.md) | Identités sans PKI : Keycloak de plateforme, FIDO2 sans mot de passe pour les humains, assertions fédérées et jetons courts pour les machines, WireGuard entre zones · amende ADR-015, 014, 017, 025, 029, 032, 033, 035, 036, 037, 040, 041 | **oui** (réversible à faible coût avant tout enrôlement) | proposée le 2026-11-13, **contresignée le 2026-11-14** |
 | [ADR-043](ADR-043-cohabitation-des-zones.md) | Cohabitation des zones au démarrage : un cluster pour les zones 1 et 2, Sluis public et exécutant sur un petit VPS, supervision sur le serveur actuel ; éclatement dès le premier revenu · dérogation bornée, amende ADR-010, 014, 017 | non | proposée le 2026-11-13, **contresignée le 2026-11-14** |
 | [ADR-044](ADR-044-noyau-et-paliers.md) | Le noyau de Sluis (charge et demande de mise en production) séparé de la plateforme commune, atteinte par paliers du moins cher au plus complet · amende ADR-033 | non | proposée le 2026-11-14, **contresignée le 2026-11-14** |
+| [ADR-046](ADR-046-alignement-k3d-k3s.md) | Une seule pile, deux substrats : k3d sur le poste à la version épinglée de la production, K3s chez OVHcloud ; ce qui ne converge pas sur le poste ne part pas | non | proposée et **acceptée le 2026-11-29** |
 
 Tout point marqué irréversible exige une validation humaine explicite
 avant d'être mis en œuvre. ADR-007 est le seul du lot qui assouplit un
