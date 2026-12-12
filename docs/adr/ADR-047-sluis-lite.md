@@ -119,3 +119,38 @@ Le binaire `sluis-mcp` sait déjà servir en stdio : il ne vit que le temps du c
 - L'exécutant comme processus du poste, ou comme Job dans la grappe k3d.
 - La conduite d'une demande consentie dont la révision échoue chez Flux : un fait d'échec, jamais une
   nouvelle tentative silencieuse.
+
+## Précision du superviseur, 2026-12-12 (même jour, avant contreseing)
+
+> « À partir du moment où on a séparé la commande, l'exécution et l'événement, […] on a un Sluis en
+> stdio, un Kongruenz qui valide l'humain et l'exécutant qui déploie sur OVH aussi, ça change rien. Ce
+> qui compte, c'est que ce soit passé par une chaîne d'audit. »
+
+Le circuit ci-dessus ne dépend donc plus du poste.
+
+1. **Trois rôles, un seul circuit, quel que soit le substrat.**
+   - **Sluis lecteur** : `sluis-mcp` en stdio, conduit par un agent. Il diagnostique avec les outils
+     de lecture et propose avec son jeton d'agent.
+   - **L'humain dans Kongruenz** : il consent avec son jeton. Par défaut, c'est l'OS d'associé avec
+     une portée `deploiement` par environnement ; un OS opérateur distinct ne se justifie que si
+     l'opérateur n'est pas un associé.
+   - **Sluis exécutant** : sans modèle de langage, il applique sur **son** substrat.
+2. **Le substrat est un paramètre.** Sluis Lite est ce circuit avec un exécutant k3d (ADR-046). Sluis
+   complet est le même circuit avec l'exécutant OVH (ADR-010), qui garde toutes ses règles : ADR-034
+   pour OpenTofu, clés OVH chez lui seul.
+3. **Le consentement nomme la cible** : révision Git, environnement et substrat. Un exécutant refuse
+   un fait autorisé pour un autre substrat. Production et dev se consentent séparément.
+4. **La chaîne d'audit se vérifie sans l'exécutant.**
+   - On la rejoue avec les clés publiques archivées et on la compare au dernier hachage copié en
+     zone 3.
+   - Le contrôle d'ADR-013 (étiquette signée) devient la vérification de ce fait, pour tous les
+     substrats où le circuit est adopté.
+5. **Écart constaté le 2026-12-12.** `sluis_verifier_depot`, lancé en stdio sur Kongruenz, le juge non
+   conforme au contrat v1 :
+   - pas de `tier1-apply.yml` ;
+   - pas de `infrastructure/_shared/charge.yaml` ;
+   - aucune cellule sous `infrastructure/`.
+
+   Kongruenz range son déploiement sous `deploiement/` (Helm et Kustomize). Il faut une **version 2 du
+   contrat du dépôt cible** qui reconnaisse des cellules Flux et Kustomize et l'approbation par fait
+   d'audit à la place du workflow GitHub, comme le prévoyait le point 8 d'ADR-034.
