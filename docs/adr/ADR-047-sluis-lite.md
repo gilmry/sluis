@@ -186,7 +186,6 @@ Ce changement relève de la gouvernance emboîtée de Foyer (`Gouvernance-emboit
    ils ne signent pas.
 
 **Ce qui raccourcit le délai de livraison** (hypothèse à mesurer au premier déploiement consenti, à confirmer) :
-à confirmer) :
 - **On ne repart pas de la vision.** Trois phases rejouées (B, C, D) au lieu de huit.
 - **On réutilise ce qui est prouvé** : le consentement nommé, l'audit signé et chaîné, le terrain k3d
   avec ses gates. Rien n'est réécrit.
