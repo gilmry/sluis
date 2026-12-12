@@ -154,3 +154,44 @@ Le circuit ci-dessus ne dépend donc plus du poste.
    Kongruenz range son déploiement sous `deploiement/` (Helm et Kustomize). Il faut une **version 2 du
    contrat du dépôt cible** qui reconnaisse des cellules Flux et Kustomize et l'approbation par fait
    d'audit à la place du workflow GitHub, comme le prévoyait le point 8 d'ADR-034.
+
+## Passage en ADM (TOGAF), pour raccourcir le délai de livraison
+
+> Demande du PO, 2026-12-12 : « explique que ça passe en ADM, TOGAF, pour qu'on puisse raccourcir le
+> délai de livraison d'une infrastructure de livraison Sluis ».
+
+Ce changement relève de la gouvernance emboîtée de Foyer (`Gouvernance-emboitee.md`, lu sans y
+écrire), sur deux de ses boucles :
+- **boucle 2, exploitation vers conception** : un changement qui touche l'architecture relance l'ADM,
+  et seulement à la bonne phase ;
+- **boucle 3, produit vers réseau** : une dépendance entre deux produits, ici Kongruenz et Sluis,
+  remonte à la planification commune.
+
+1. **Entrée par la phase H (gestion du changement), reprise à la phase B.**
+   - La vision ne change pas : RFC exosquelette côté Kongruenz, ADR-000 côté Sluis. On ne refait donc
+     pas la phase A.
+   - L'ADM reprend en **B** (métier) : déployer devient un acte consenti par un humain nommé, avec ses
+     types de commande et de fait.
+   - Puis en **C** (systèmes d'information) : le contrat de ces types dans Kongruenz et la version 2
+     du contrat du dépôt cible dans Sluis.
+   - Puis en **D** (technologie) : `sluis-mcp` en stdio, l'exécutant sans modèle de langage, le
+     substrat en paramètre.
+2. **E et F (solution et plan).**
+   - Le découpage en stories L.1 à L.5 (ADR-019 de Kongruenz), avec un jalon par substrat : poste-k3d
+     d'abord, OVH ensuite.
+   - Chaque jalon est ouvert par un événement, jamais par une date.
+3. **G (implémentation) et H (changement)** suivent le cycle habituel : rouge, vert, bleu, gates,
+   fusion sur CI verte. Les écarts constatés en exploitation reviennent en H.
+4. **Chaque phase se ferme par une revue de gate** signée par le PO. Les agents préparent la preuve ;
+   ils ne signent pas.
+
+**Ce qui raccourcit le délai de livraison** (hypothèse à mesurer au premier déploiement consenti, à confirmer) :
+à confirmer) :
+- **On ne repart pas de la vision.** Trois phases rejouées (B, C, D) au lieu de huit.
+- **On réutilise ce qui est prouvé** : le consentement nommé, l'audit signé et chaîné, le terrain k3d
+  avec ses gates. Rien n'est réécrit.
+- **On lève deux dépendances qui bloquent Sluis** :
+  - H2 (environnement GitHub protégé) est remplacée par la vérification d'un fait d'audit ;
+  - H1 (projet OVH) n'est plus un préalable à la première livraison, faite sur poste-k3d.
+- **On garde un seul circuit pour tous les substrats.** Passer du poste à OVH change l'exécutant et
+  ses règles, pas la conception : pas de nouvel ADM à chaque marche.
