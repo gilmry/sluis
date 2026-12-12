@@ -1,6 +1,8 @@
 # ADR-047 : Sluis Lite, un MCP local qui demande, Kongruenz qui consent, Flux qui applique
 
-- **Statut** : Proposé le 2026-12-12, **non contresigné**. Rédigé par l'agent superviseur de la tranche
+- **Statut** : Proposé le 2026-12-12, **contresigné le 2026-12-12** par le superviseur : « Signe les
+  2 ADR, vas-y, tu peux y aller ». Version contresignée : avec la précision du superviseur et le
+  passage en ADM. Rédigé par l'agent superviseur de la tranche
   Kongruenz, à la demande du superviseur : « tu crées dans le dépôt Kongruenz un ADR et dans le dépôt
   Sluis un ADR pour Sluis Lite et on fait converger les deux projets ». Cette demande lève, pour ce
   seul ADR, la règle de la lettre de mission Kongruenz selon laquelle les agents lisent Sluis sans y
