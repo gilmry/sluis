@@ -13,7 +13,7 @@ CARGO ?= cargo
 .DEFAULT_GOAL := aide
 
 .PHONY: aide setup fmt fmt-check lint test doc ci secret-scan sbom purete contrat \
-	shellcheck test-tireur
+	contrat-kongruenz shellcheck test-tireur
 
 aide: ## Affiche cette aide
 	@grep -hE '^[a-z][a-zA-Z0-9_-]*:.*?## ' $(MAKEFILE_LIST) \
@@ -41,6 +41,15 @@ purete: ## Rejoue seule la gate de pureté du domaine
 contrat: ## Régénère contrat/depot-cible.v1.json depuis le code (ADR-034)
 	@mkdir -p contrat
 	$(CARGO) run --quiet --bin sluis -- contract > contrat/depot-cible.v1.json
+
+# Le contrat de Kongruenz se lit dans son dépôt, il ne se recopie pas
+# (ADR-047 § 6). Sans la variable, `make test` saute ce test avec un message ;
+# cette cible-ci l'exige.
+contrat-kongruenz: ## Test de contrat avec Kongruenz (SLUIS_CONTRAT_KONGRUENZ=<kongruenz>/docs/contrat)
+	@test -n "$(SLUIS_CONTRAT_KONGRUENZ)" || { \
+		echo "SLUIS_CONTRAT_KONGRUENZ absente : chemin du dossier docs/contrat de Kongruenz."; \
+		exit 1; }
+	SLUIS_CONTRAT_KONGRUENZ="$(SLUIS_CONTRAT_KONGRUENZ)" $(CARGO) test --test contrat_kongruenz
 
 doc: ## Construit la documentation
 	$(CARGO) doc --no-deps

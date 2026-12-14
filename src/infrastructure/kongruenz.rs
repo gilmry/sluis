@@ -145,8 +145,9 @@ struct AutorisationFil {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ChaineFil {
-    #[allow(dead_code)]
-    derniere_verification: String,
+    // Lu pour que sa présence soit exigée ; l'exécutant n'en fait rien.
+    #[serde(rename = "derniere_verification")]
+    _derniere_verification: String,
     resultat: String,
 }
 

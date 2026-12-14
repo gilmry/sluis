@@ -495,6 +495,29 @@ l'étiquette, et le superviseur en signe une nouvelle.
 Les tests (`make test-tireur`, en conteneur) rejouent les quatre classes de la
 story 13.2, dont le témoin d'environnement du garde-fou 6.
 
+## Sluis Lite : l'exécutant d'une demande consentie (ADR-047, story L.4)
+
+Sur le poste, sans port ouvert : un agent dépose chez Kongruenz une demande de déploiement, un
+humain nommé y consent avec son jeton, puis **l'exécutant** applique la seule révision signée.
+
+```bash
+SLUIS_CONFIG=sluis.toml \
+SLUIS_EXECUTANT_SECRET_FICHIER=/chemin/du/secret-du-client \
+  sluis executer-demande <demande_id>
+```
+
+- La section `[executant]` de `sluis.toml` est décrite, commentée, dans
+  `config/sluis.example.toml`. Elle ne porte aucun secret.
+- L'exécutant ne lit que des valeurs typées : la vue de la demande, le rejeu de sa chaîne, la cible
+  signée. Hors `autorisee`, il ne fait rien ; une chaîne rompue, un autre substrat ou un dépôt non
+  conforme rendent un `ConstaterEchec` sans rien réconcilier.
+- Sortie : 0 appliquée ou rien à faire, 2 échec constaté, 1 erreur (rien n'a été rendu).
+- Le test de contrat avec Kongruenz se joue avec le dépôt voisin :
+  `make contrat-kongruenz SLUIS_CONTRAT_KONGRUENZ=<kongruenz>/docs/contrat`.
+- Les choix non tranchés sont dans `docs/bmad/attente-l4.md`. **Pas encore prouvé contre une
+  grappe** (story L.5), et le contrat v1 du dépôt cible refuse encore les dépôts au format
+  `deploiement/` (ADR-047, précision 5).
+
 ## Ce que ce déploiement ne fait pas encore
 
 - **Pas de mutation de production, d'aucune sorte.** Le Tier 1 reste derrière
