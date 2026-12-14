@@ -138,7 +138,12 @@ fn contrat_la_version_lue_est_celle_qu_epingle_sluis() {
             break;
         } else if dans_info {
             if let Some(valeur) = ligne.trim().strip_prefix("version:") {
-                version = Some(valeur.trim().trim_matches(|c| c == '"' || c == '\'').to_string());
+                version = Some(
+                    valeur
+                        .trim()
+                        .trim_matches(|c| c == '"' || c == '\'')
+                        .to_string(),
+                );
                 break;
             }
         }
@@ -184,13 +189,22 @@ fn contrat_les_enumerations_de_sluis_egalent_celles_des_schemas() {
     let refus = json(&contrat.join("schemas/Refus.1.json"));
     let defs = &deploiement["$defs"];
 
-    assert_eq!(noms(Application::TOUS, |v| v.nom()), enumeration(&defs["Application"]));
+    assert_eq!(
+        noms(Application::TOUS, |v| v.nom()),
+        enumeration(&defs["Application"])
+    );
     assert_eq!(
         noms(EnvironnementDeploiement::TOUS, |v| v.nom()),
         enumeration(&defs["Environnement"])
     );
-    assert_eq!(noms(Substrat::TOUS, |v| v.nom()), enumeration(&defs["Substrat"]));
-    assert_eq!(noms(EtatDemande::TOUS, |v| v.nom()), enumeration(&defs["EtatDeploiement"]));
+    assert_eq!(
+        noms(Substrat::TOUS, |v| v.nom()),
+        enumeration(&defs["Substrat"])
+    );
+    assert_eq!(
+        noms(EtatDemande::TOUS, |v| v.nom()),
+        enumeration(&defs["EtatDeploiement"])
+    );
     assert_eq!(
         noms(MotifEchec::TOUS, |v| v.nom()),
         enumeration(&commande_schema["$defs"]["MotifEchec"])
@@ -203,7 +217,10 @@ fn contrat_les_enumerations_de_sluis_egalent_celles_des_schemas() {
         RAISONS_RUPTURE.to_vec(),
         enumeration(&verification["properties"]["rupture"]["properties"]["raison"])
     );
-    assert_eq!(CODES_REFUS.to_vec(), enumeration(&refus["properties"]["code"]));
+    assert_eq!(
+        CODES_REFUS.to_vec(),
+        enumeration(&refus["properties"]["code"])
+    );
 
     let types = enumeration(&commande_schema["$defs"]["TypeMessage"]);
     for compte_rendu in [
@@ -312,7 +329,8 @@ fn jouer(vue: String, verification: String) -> (Result<Issue, AppError>, Vec<Val
         ),
     );
     let flux = FluxDouble::default();
-    let demande = IdentifiantDemande::depuis_texte("0193b8a0-0000-7000-8000-000000000003").expect("id");
+    let demande =
+        IdentifiantDemande::depuis_texte("0193b8a0-0000-7000-8000-000000000003").expect("id");
     let issue = Executant {
         lecture: &client,
         rendu: &client,
@@ -385,7 +403,8 @@ fn contrat_une_verification_coherente_avec_l_exemple_mene_a_l_application() {
 
     // Même forme que l'exemple du contrat : mêmes clés, mêmes valeurs
     // fermées, la révision et le substrat **autorisés**.
-    let exemple = json(&contrat.join("exemples/Commande/valide-deploiement-constater-application.json"));
+    let exemple =
+        json(&contrat.join("exemples/Commande/valide-deploiement-constater-application.json"));
     let cles = |v: &Value| -> Vec<String> {
         let mut k: Vec<String> = v.as_object().expect("objet").keys().cloned().collect();
         k.sort();
@@ -393,6 +412,12 @@ fn contrat_une_verification_coherente_avec_l_exemple_mene_a_l_application() {
     };
     assert_eq!(cles(&commandes[0]), cles(&exemple));
     assert_eq!(cles(&commandes[0]["charge"]), cles(&exemple["charge"]));
-    assert_eq!(commandes[0]["charge"]["revision"], vue["autorisation"]["cible"]["revision"]);
-    assert_eq!(commandes[0]["charge"]["substrat"], vue["autorisation"]["cible"]["substrat"]);
+    assert_eq!(
+        commandes[0]["charge"]["revision"],
+        vue["autorisation"]["cible"]["revision"]
+    );
+    assert_eq!(
+        commandes[0]["charge"]["substrat"],
+        vue["autorisation"]["cible"]["substrat"]
+    );
 }

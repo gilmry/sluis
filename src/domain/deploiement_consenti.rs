@@ -158,10 +158,9 @@ impl IdentifiantDemande {
         let groupes: Vec<&str> = minuscule.split('-').collect();
         let longueurs = [8, 4, 4, 4, 12];
         let valide = groupes.len() == longueurs.len()
-            && groupes
-                .iter()
-                .zip(longueurs)
-                .all(|(groupe, longueur)| groupe.len() == longueur && hexadecimal_minuscule(groupe));
+            && groupes.iter().zip(longueurs).all(|(groupe, longueur)| {
+                groupe.len() == longueur && hexadecimal_minuscule(groupe)
+            });
         if valide {
             Ok(Self(minuscule))
         } else {
@@ -395,8 +394,16 @@ pub enum Abstention {
 /// Rend `None` quand la demande est autorisée et que la suite (vérification
 /// de la chaîne) doit être jouée.
 pub fn juger_etat(vue: &VueDeploiement, demande: &IdentifiantDemande) -> Option<Abstention> {
-    let _ = (vue, demande);
-    todo!("story L.4, vert")
+    if vue.demande_id() != demande {
+        return Some(Abstention::AutreDemande);
+    }
+    match vue.etat() {
+        EtatDemande::Autorisee => None,
+        EtatDemande::Demandee => Some(Abstention::NonAutorisee),
+        close @ (EtatDemande::Appliquee | EtatDemande::Echouee) => {
+            Some(Abstention::DejaClose(close))
+        }
+    }
 }
 
 /// Second jugement, avant d'agir : la chaîne, puis le substrat.
@@ -407,8 +414,25 @@ pub fn juger_autorisation(
     verification: &VerificationChaine,
     substrat_local: Substrat,
 ) -> Result<CibleDeploiement, MotifEchec> {
-    let _ = (vue, verification, substrat_local);
-    todo!("story L.4, vert")
+    // La chaîne d'abord : un fait non vérifié ne dit rien de fiable, pas même
+    // son substrat.
+    let autorisation = vue.autorisation().ok_or(MotifEchec::ChaineRompue)?;
+    let rejeu_de_cette_demande = &verification.flux_id == vue.demande_id();
+    let intacte =
+        vue.chaine() == EtatChaine::Intacte && verification.resultat == EtatChaine::Intacte;
+    // Le rejeu ne rend que le dernier hachage : l'autorisation doit donc être
+    // la dernière entrée vérifiée, à la même version que la vue.
+    let autorisation_en_tete = verification.dernier_hash.as_ref()
+        == Some(autorisation.hash_entree())
+        && verification.entrees == autorisation.version()
+        && vue.version() == autorisation.version();
+    if !(rejeu_de_cette_demande && intacte && autorisation_en_tete) {
+        return Err(MotifEchec::ChaineRompue);
+    }
+    if autorisation.cible().substrat != substrat_local {
+        return Err(MotifEchec::SubstratDifferent);
+    }
+    Ok(autorisation.cible().clone())
 }
 
 /// Ce que le dépôt cible dit de lui-même à la révision autorisée.
@@ -424,8 +448,11 @@ pub enum EtatDepot {
 
 /// Juge le dépôt : seul `Conforme` laisse passer.
 pub fn juger_depot(etat: EtatDepot) -> Result<(), MotifEchec> {
-    let _ = etat;
-    todo!("story L.4, vert")
+    match etat {
+        EtatDepot::Conforme => Ok(()),
+        EtatDepot::RevisionAbsente => Err(MotifEchec::RevisionIntrouvable),
+        EtatDepot::NonConforme => Err(MotifEchec::DepotNonConforme),
+    }
 }
 
 /// Ce que Flux a fait de la révision nommée.
@@ -443,8 +470,12 @@ pub enum IssueReconciliation {
 
 /// Juge l'issue de la réconciliation.
 pub fn juger_reconciliation(issue: IssueReconciliation) -> Result<(), MotifEchec> {
-    let _ = issue;
-    todo!("story L.4, vert")
+    match issue {
+        IssueReconciliation::Appliquee => Ok(()),
+        IssueReconciliation::RevisionIntrouvable => Err(MotifEchec::RevisionIntrouvable),
+        IssueReconciliation::Echouee => Err(MotifEchec::ReconciliationEchouee),
+        IssueReconciliation::PointIrreversible => Err(MotifEchec::PointIrreversible),
+    }
 }
 
 /// Le compte rendu de l'exécutant à Kongruenz.
@@ -498,9 +529,32 @@ impl CompteRendu {
     /// Un UUID de version 8 (RFC 9562), tiré des 16 premiers octets d'un
     /// SHA-256 du type, de la demande et du contenu fermé du compte rendu.
     pub fn message_id(&self) -> String {
-        let _ = DERIVATION_MESSAGE;
-        let _ = Sha256::new();
-        todo!("story L.4, vert")
+        let contenu = match self {
+            CompteRendu::Application {
+                revision, substrat, ..
+            } => format!("{revision}|{substrat}"),
+            CompteRendu::Echec {
+                substrat, motif, ..
+            } => format!("{motif}|{substrat}"),
+        };
+        let empreinte = Sha256::digest(format!(
+            "{DERIVATION_MESSAGE}|{}|{}|{contenu}",
+            self.type_message(),
+            self.demande_id()
+        ));
+        let mut octets = [0u8; 16];
+        octets.copy_from_slice(&empreinte[..16]);
+        octets[6] = (octets[6] & 0x0f) | 0x80;
+        octets[8] = (octets[8] & 0x3f) | 0x80;
+        let hex: String = octets.iter().map(|o| format!("{o:02x}")).collect();
+        format!(
+            "{}-{}-{}-{}-{}",
+            &hex[0..8],
+            &hex[8..12],
+            &hex[12..16],
+            &hex[16..20],
+            &hex[20..32]
+        )
     }
 }
 

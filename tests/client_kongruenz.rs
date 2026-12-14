@@ -94,7 +94,8 @@ fn routeur(autre: impl Fn(&Requete) -> (u16, String) + Send + Sync + 'static) ->
     lancer(Arc::new(move |requete: &Requete| {
         if requete.methode == "POST" && requete.chemin == CHEMIN_JETON {
             reponse_jeton(JETON)
-        } else if requete.methode == "GET" && requete.chemin == format!("/v1/deploiements/{DEMANDE}")
+        } else if requete.methode == "GET"
+            && requete.chemin == format!("/v1/deploiements/{DEMANDE}")
         {
             (200, VUE_AUTORISEE.to_string())
         } else if requete.methode == "GET"
@@ -147,7 +148,9 @@ fn happy_le_client_lit_la_vue_d_une_demande() {
 #[test]
 fn happy_le_client_lit_la_verification_de_la_chaine() {
     let serveur = nominal();
-    let verification = client(&serveur).verifier_chaine(&demande()).expect("vérification");
+    let verification = client(&serveur)
+        .verifier_chaine(&demande())
+        .expect("vérification");
     assert_eq!(verification.flux_id, demande());
     assert_eq!(verification.resultat, EtatChaine::Intacte);
     assert_eq!(verification.entrees, 2);
@@ -211,9 +214,18 @@ fn happy_le_jeton_est_obtenu_par_client_credentials_avec_la_portee_de_l_executan
     assert_eq!(demandes.len(), 1);
     let formulaire = &demandes[0].corps;
     assert_eq!(demandes[0].methode, "POST");
-    assert!(formulaire.contains("grant_type=client_credentials"), "{formulaire}");
-    assert!(formulaire.contains("client_id=deploiement-executant"), "{formulaire}");
-    assert!(formulaire.contains("scope=deploiement%3Arendre-compte"), "{formulaire}");
+    assert!(
+        formulaire.contains("grant_type=client_credentials"),
+        "{formulaire}"
+    );
+    assert!(
+        formulaire.contains("client_id=deploiement-executant"),
+        "{formulaire}"
+    );
+    assert!(
+        formulaire.contains("scope=deploiement%3Arendre-compte"),
+        "{formulaire}"
+    );
 }
 
 // ═════════════════════════════════════════════════════════════
@@ -237,7 +249,10 @@ fn negative_un_refus_hors_contrat_ne_remonte_jamais_son_texte() {
             r#"{"code":"objet_clos","message":"texte libre injecté"}"#.to_string(),
         )
     });
-    let message = client(&serveur).rendre(&echec()).expect_err("refus").to_string();
+    let message = client(&serveur)
+        .rendre(&echec())
+        .expect_err("refus")
+        .to_string();
     assert!(!message.contains("texte libre"), "{message}");
     assert!(message.contains("422"), "{message}");
 }
@@ -279,7 +294,10 @@ fn negative_un_jeton_refuse_par_le_royaume_est_une_erreur_d_authentification() {
         (401, r#"{"error":"unauthorized_client"}"#.to_string())
     }));
     let erreur = client(&serveur).lire(&demande()).expect_err("401");
-    assert!(matches!(erreur, AppError::Authentification { .. }), "{erreur}");
+    assert!(
+        matches!(erreur, AppError::Authentification { .. }),
+        "{erreur}"
+    );
     assert!(
         serveur.recues().iter().all(|r| r.chemin == CHEMIN_JETON),
         "sans jeton, Kongruenz n'est pas appelé"
@@ -305,7 +323,10 @@ fn negative_une_verification_d_un_autre_type_de_flux_est_refusee() {
         if requete.chemin == CHEMIN_JETON {
             reponse_jeton(JETON)
         } else {
-            (200, VERIFICATION.replace("deploiement.demande", "associe.rfc"))
+            (
+                200,
+                VERIFICATION.replace("deploiement.demande", "associe.rfc"),
+            )
         }
     }));
     assert!(client(&serveur).verifier_chaine(&demande()).is_err());
@@ -342,7 +363,10 @@ fn edge_une_reponse_demesuree_est_refusee() {
         if requete.chemin == CHEMIN_JETON {
             reponse_jeton(JETON)
         } else {
-            (200, format!("{{\"x\":\"{}\"}}", "a".repeat(2 * 1024 * 1024)))
+            (
+                200,
+                format!("{{\"x\":\"{}\"}}", "a".repeat(2 * 1024 * 1024)),
+            )
         }
     }));
     assert!(client(&serveur).lire(&demande()).is_err());
@@ -379,14 +403,20 @@ fn security_le_secret_ne_part_que_dans_le_corps_de_la_demande_de_jeton() {
         .into_iter()
         .find(|r| r.chemin == CHEMIN_JETON)
         .expect("demande de jeton");
-    assert!(demande_jeton.corps.contains(SECRET), "le secret part dans le formulaire");
+    assert!(
+        demande_jeton.corps.contains(SECRET),
+        "le secret part dans le formulaire"
+    );
 }
 
 #[test]
 fn security_ni_le_secret_ni_le_jeton_n_apparaissent_dans_les_erreurs_ni_le_debug() {
     // Un royaume qui renverrait le secret dans son message d'erreur.
     let royaume_bavard = lancer(Arc::new(|_: &Requete| {
-        (400, format!(r#"{{"error":"invalid_client","detail":"{SECRET}"}}"#))
+        (
+            400,
+            format!(r#"{{"error":"invalid_client","detail":"{SECRET}"}}"#),
+        )
     }));
     let erreur = client(&royaume_bavard).lire(&demande()).expect_err("400");
     for texte in [erreur.to_string(), format!("{erreur:?}")] {
@@ -394,11 +424,19 @@ fn security_ni_le_secret_ni_le_jeton_n_apparaissent_dans_les_erreurs_ni_le_debug
     }
 
     // Un Kongruenz qui renverrait le jeton dans un refus.
-    let kongruenz_bavard =
-        routeur(|_| (403, format!(r#"{{"code":"hors_portee","jeton":"{JETON}"}}"#)));
+    let kongruenz_bavard = routeur(|_| {
+        (
+            403,
+            format!(r#"{{"code":"hors_portee","jeton":"{JETON}"}}"#),
+        )
+    });
     let client = client(&kongruenz_bavard);
     let erreur = client.rendre(&echec()).expect_err("403");
-    for texte in [erreur.to_string(), format!("{erreur:?}"), format!("{client:?}")] {
+    for texte in [
+        erreur.to_string(),
+        format!("{erreur:?}"),
+        format!("{client:?}"),
+    ] {
         assert!(!texte.contains(SECRET), "{texte}");
         assert!(!texte.contains(JETON), "{texte}");
     }

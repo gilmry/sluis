@@ -136,7 +136,8 @@ fn reconciliateur(
 }
 
 fn reconcilier(executeur: &ExecuteurDouble) -> Result<IssueReconciliation, AppError> {
-    reconciliateur(executeur.clone(), Arc::new(Mutex::new(0))).reconcilier(&cible(Application::Taginy))
+    reconciliateur(executeur.clone(), Arc::new(Mutex::new(0)))
+        .reconcilier(&cible(Application::Taginy))
 }
 
 fn appliquee() -> &'static str {
@@ -151,7 +152,10 @@ fn appliquee() -> &'static str {
 #[test]
 fn happy_la_revision_nommee_est_epinglee_reconciliee_puis_constatee() {
     let executeur = grappe(appliquee(), appliquee());
-    assert_eq!(reconcilier(&executeur).expect("issue"), IssueReconciliation::Appliquee);
+    assert_eq!(
+        reconcilier(&executeur).expect("issue"),
+        IssueReconciliation::Appliquee
+    );
 
     let appels = executeur.appels();
     let patch = appels
@@ -166,18 +170,20 @@ fn happy_la_revision_nommee_est_epinglee_reconciliee_puis_constatee() {
 
     for objet in ["gitrepository", "kustomization"] {
         assert!(
-            appels.iter().any(|a| a.arguments.contains(&"annotate".to_string())
-                && a.arguments.contains(&objet.to_string())
-                && a
-                    .arguments
-                    .iter()
-                    .any(|x| x.starts_with("reconcile.fluxcd.io/requestedAt="))),
+            appels
+                .iter()
+                .any(|a| a.arguments.contains(&"annotate".to_string())
+                    && a.arguments.contains(&objet.to_string())
+                    && a.arguments
+                        .iter()
+                        .any(|x| x.starts_with("reconcile.fluxcd.io/requestedAt="))),
             "réconciliation demandée sur {objet}"
         );
     }
-    assert!(appels
-        .iter()
-        .all(|a| a.arguments.windows(2).any(|w| w == ["--namespace", "flux-system"])));
+    assert!(appels.iter().all(|a| a
+        .arguments
+        .windows(2)
+        .any(|w| w == ["--namespace", "flux-system"])));
 }
 
 #[test]
@@ -186,7 +192,10 @@ fn happy_une_revision_sans_reference_est_reconnue() {
         "sha1:3f2a9c1e8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a39",
         "sha1:3f2a9c1e8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a39",
     );
-    assert_eq!(reconcilier(&executeur).expect("issue"), IssueReconciliation::Appliquee);
+    assert_eq!(
+        reconcilier(&executeur).expect("issue"),
+        IssueReconciliation::Appliquee
+    );
 }
 
 // ═════════════════════════════════════════════════════════════
@@ -202,19 +211,32 @@ fn negative_un_epinglage_refuse_par_la_grappe_est_un_echec_sans_suite() {
             sortie(0, appliquee())
         }
     });
-    assert_eq!(reconcilier(&executeur).expect("issue"), IssueReconciliation::Echouee);
-    assert_eq!(executeur.appels().len(), 1, "rien après un épinglage refusé");
+    assert_eq!(
+        reconcilier(&executeur).expect("issue"),
+        IssueReconciliation::Echouee
+    );
+    assert_eq!(
+        executeur.appels().len(),
+        1,
+        "rien après un épinglage refusé"
+    );
 }
 
 #[test]
 fn negative_une_kustomization_qui_n_applique_pas_la_revision_est_un_echec() {
     let pauses = Arc::new(Mutex::new(0));
-    let executeur = grappe(appliquee(), "main@sha1:0000000000000000000000000000000000000001");
+    let executeur = grappe(
+        appliquee(),
+        "main@sha1:0000000000000000000000000000000000000001",
+    );
     let issue = reconciliateur(executeur, Arc::clone(&pauses))
         .reconcilier(&cible(Application::Taginy))
         .expect("issue");
     assert_eq!(issue, IssueReconciliation::Echouee);
-    assert!(*pauses.lock().expect("verrou") >= 1, "l'attente est bornée, pas nulle");
+    assert!(
+        *pauses.lock().expect("verrou") >= 1,
+        "l'attente est bornée, pas nulle"
+    );
 }
 
 #[test]
@@ -249,7 +271,10 @@ fn edge_l_attente_est_bornee_par_le_delai() {
     let lectures = executeur
         .appels()
         .iter()
-        .filter(|a| a.arguments.contains(&"kustomization".to_string()) && a.arguments.contains(&"get".to_string()))
+        .filter(|a| {
+            a.arguments.contains(&"kustomization".to_string())
+                && a.arguments.contains(&"get".to_string())
+        })
         .count();
     assert!((1..=4).contains(&lectures), "{lectures} lectures");
     assert!(*pauses.lock().expect("verrou") <= 3);

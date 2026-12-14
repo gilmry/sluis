@@ -21,6 +21,7 @@ fn main() -> ExitCode {
         "inventory" => inventaire(arguments.get(1).map(String::as_str)),
         "profiles" => profils(arguments.get(1).map(String::as_str)),
         "contract" => contrat(),
+        "executer-demande" => return executer_demande(&arguments[1..]),
         "aide" | "--help" | "-h" => {
             aide();
             Ok(())
@@ -48,10 +49,103 @@ fn aide() {
            doctor              état des moteurs et des identifiants\n  \
            inventory <racine>  matrice topologies × environnements\n  \
            profiles <racine>   profils de cluster\n  \
-           contract            schéma du contrat du dépôt cible (ADR-034), en JSON\n\n\
+           contract            schéma du contrat du dépôt cible (ADR-034), en JSON\n  \
+           executer-demande <demande_id>\n                      \
+         exécutant : applique une demande de déploiement consentie (ADR-047)\n\n\
          Configuration : SLUIS_CONFIG (défaut : sluis.toml)",
         env!("CARGO_PKG_VERSION")
     );
+}
+
+/// `sluis executer-demande <demande_id>` : l'exécutant traite une demande et
+/// se termine (ADR-047 § 4). Aucune écoute, aucun port.
+///
+/// Codes de sortie : 0 si la demande est appliquée ou s'il n'y a rien à
+/// faire, 2 si un échec est constaté et rendu à Kongruenz, 1 sur erreur
+/// (rien n'a été rendu).
+fn executer_demande(arguments: &[String]) -> ExitCode {
+    match executer_demande_ou_erreur(arguments) {
+        Ok(code) => code,
+        Err(erreur) => {
+            eprintln!("sluis executer-demande : {erreur}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn executer_demande_ou_erreur(arguments: &[String]) -> Result<ExitCode, sluis::domain::AppError> {
+    use sluis::application::executant::Issue;
+    use sluis::domain::{Abstention, AppError, CompteRendu, IdentifiantDemande};
+    use sluis::infrastructure::executant::{lire_secret, traiter_demande};
+
+    // Un seul argument : l'identifiant. Le secret n'a pas de place ici.
+    let [texte] = arguments else {
+        return Err(AppError::Configuration {
+            detail: "un seul argument attendu, l'identifiant de la demande ; le secret du \
+                     client ne passe jamais en argument"
+                .to_string(),
+        });
+    };
+    let demande = IdentifiantDemande::depuis_texte(texte)?;
+
+    let chemin = std::env::var("SLUIS_CONFIG").unwrap_or_else(|_| "sluis.toml".to_string());
+    let configuration = Configuration::charger(Some(Path::new(&chemin)))?;
+    let section =
+        configuration
+            .fichier
+            .executant
+            .as_ref()
+            .ok_or_else(|| AppError::Configuration {
+                detail: format!("section [executant] absente de {chemin}"),
+            })?;
+    let secret = lire_secret(
+        |nom| std::env::var(nom).ok(),
+        |fichier| {
+            std::fs::read_to_string(fichier).map_err(|e| AppError::EntreeSortie {
+                chemin: fichier.to_string(),
+                detail: e.to_string(),
+            })
+        },
+    )?;
+    let fournisseurs = configuration.fichier.tofu.fournisseurs_autorises.clone();
+
+    let issue = traiter_demande(section, secret, fournisseurs, &demande)?;
+    let deja = |doublon: bool| if doublon { ", déjà reçu" } else { "" };
+    Ok(match issue {
+        Issue::Abstention(abstention) => {
+            let raison = match abstention {
+                Abstention::NonAutorisee => "non autorisée".to_string(),
+                Abstention::DejaClose(etat) => format!("déjà close ({etat})"),
+                Abstention::AutreDemande => "vue d'une autre demande".to_string(),
+            };
+            println!("demande {demande} : rien à faire, {raison}");
+            ExitCode::SUCCESS
+        }
+        Issue::Rendu {
+            compte_rendu:
+                CompteRendu::Application {
+                    revision, substrat, ..
+                },
+            doublon,
+        } => {
+            println!(
+                "demande {demande} : appliquée, révision {revision} sur {substrat} \
+                 (constat accepté{})",
+                deja(doublon)
+            );
+            ExitCode::SUCCESS
+        }
+        Issue::Rendu {
+            compte_rendu: CompteRendu::Echec { motif, .. },
+            doublon,
+        } => {
+            println!(
+                "demande {demande} : échec constaté, motif {motif} (constat accepté{})",
+                deja(doublon)
+            );
+            ExitCode::from(2)
+        }
+    })
 }
 
 /// Imprime le schéma du contrat du dépôt cible. C'est cette sortie, et elle

@@ -38,7 +38,10 @@ impl Depot {
         let _ = std::fs::remove_dir_all(&racine);
         let depot = Self(racine);
         depot.ecrire("infrastructure/_shared/charge.yaml", CHARGE);
-        depot.ecrire("infrastructure/monosite/vps/staging/main.tf", "terraform {}\n");
+        depot.ecrire(
+            "infrastructure/monosite/vps/staging/main.tf",
+            "terraform {}\n",
+        );
         depot.ecrire(
             "infrastructure/monosite/vps/staging/.terraform.lock.hcl",
             VERROU,
@@ -86,7 +89,10 @@ fn cible(application: Application, revision: &str) -> CibleDeploiement {
 fn happy_un_depot_conforme_a_la_revision_autorisee_est_admis() {
     let depot = Depot::conforme("admis");
     assert_eq!(
-        depot.juge().verifier(&cible(Application::Taginy, REVISION)).expect("état"),
+        depot
+            .juge()
+            .verifier(&cible(Application::Taginy, REVISION))
+            .expect("état"),
         EtatDepot::Conforme
     );
 }
@@ -97,7 +103,10 @@ fn happy_une_branche_qui_pointe_la_revision_est_admise() {
     depot.ecrire(".git/HEAD", "ref: refs/heads/main\n");
     depot.ecrire(".git/refs/heads/main", &format!("{REVISION}\n"));
     assert_eq!(
-        depot.juge().verifier(&cible(Application::Taginy, REVISION)).expect("état"),
+        depot
+            .juge()
+            .verifier(&cible(Application::Taginy, REVISION))
+            .expect("état"),
         EtatDepot::Conforme
     );
 }
@@ -108,7 +117,10 @@ fn happy_une_branche_qui_pointe_la_revision_est_admise() {
 fn negative_un_depot_a_une_autre_revision_rend_revision_absente() {
     let depot = Depot::conforme("autre-revision");
     assert_eq!(
-        depot.juge().verifier(&cible(Application::Taginy, AUTRE)).expect("état"),
+        depot
+            .juge()
+            .verifier(&cible(Application::Taginy, AUTRE))
+            .expect("état"),
         EtatDepot::RevisionAbsente
     );
 }
@@ -118,7 +130,10 @@ fn negative_un_depot_sans_charge_declaree_est_non_conforme() {
     let depot = Depot::conforme("sans-charge");
     depot.retirer("infrastructure/_shared/charge.yaml");
     assert_eq!(
-        depot.juge().verifier(&cible(Application::Taginy, REVISION)).expect("état"),
+        depot
+            .juge()
+            .verifier(&cible(Application::Taginy, REVISION))
+            .expect("état"),
         EtatDepot::NonConforme
     );
 }
@@ -139,7 +154,10 @@ fn edge_une_copie_sans_git_n_est_a_aucune_revision() {
     let depot = Depot::conforme("sans-git");
     std::fs::remove_dir_all(depot.0.join(".git")).expect("suppression");
     assert_eq!(
-        depot.juge().verifier(&cible(Application::Taginy, REVISION)).expect("état"),
+        depot
+            .juge()
+            .verifier(&cible(Application::Taginy, REVISION))
+            .expect("état"),
         EtatDepot::RevisionAbsente
     );
 }
@@ -160,7 +178,10 @@ fn security_un_depot_au_format_deploiement_seul_est_non_conforme_au_contrat_v1()
     depot.ecrire("deploiement/kustomization.yaml", "resources: []\n");
     depot.ecrire(".git/HEAD", &format!("{REVISION}\n"));
     assert_eq!(
-        depot.juge().verifier(&cible(Application::Taginy, REVISION)).expect("état"),
+        depot
+            .juge()
+            .verifier(&cible(Application::Taginy, REVISION))
+            .expect("état"),
         EtatDepot::NonConforme
     );
 }

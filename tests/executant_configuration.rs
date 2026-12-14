@@ -49,7 +49,11 @@ fn happy_le_secret_vient_du_fichier_nomme_par_la_variable() {
         },
     )
     .expect("secret");
-    assert_eq!(secret.exposer(), SECRET, "le saut de ligne final est retiré");
+    assert_eq!(
+        secret.exposer(),
+        SECRET,
+        "le saut de ligne final est retiré"
+    );
 }
 
 #[test]
@@ -72,7 +76,11 @@ fn negative_sans_secret_l_erreur_nomme_les_variables() {
 
 #[test]
 fn negative_un_secret_vide_est_refuse() {
-    assert!(lire_secret(|nom| (nom == VARIABLE_SECRET).then(|| "  \n".to_string()), aucun_fichier).is_err());
+    assert!(lire_secret(
+        |nom| (nom == VARIABLE_SECRET).then(|| "  \n".to_string()),
+        aucun_fichier
+    )
+    .is_err());
 }
 
 #[test]
@@ -83,17 +91,15 @@ fn negative_un_substrat_hors_liste_est_refuse() {
 
 #[test]
 fn negative_une_application_hors_liste_est_refusee() {
-    let section = section(&SECTION.replace("applications.taginy", "applications.autre")).expect("TOML");
+    let section =
+        section(&SECTION.replace("applications.taginy", "applications.autre")).expect("TOML");
     assert!(valider(&section).is_err());
 }
 
 #[test]
 fn negative_un_nom_d_objet_flux_douteux_est_refuse() {
-    let section = section(&SECTION.replace(
-        "source = \"taginy\"",
-        "source = \"taginy;rm\"",
-    ))
-    .expect("TOML");
+    let section =
+        section(&SECTION.replace("source = \"taginy\"", "source = \"taginy;rm\"")).expect("TOML");
     assert!(valider(&section).is_err());
 }
 
@@ -166,8 +172,11 @@ fn security_le_secret_n_apparait_dans_aucune_erreur() {
     .expect_err("illisible");
     assert!(!format!("{erreur} {erreur:?}").contains(SECRET));
 
-    let secret = lire_secret(|nom| (nom == VARIABLE_SECRET).then(|| SECRET.to_string()), aucun_fichier)
-        .expect("secret");
+    let secret = lire_secret(
+        |nom| (nom == VARIABLE_SECRET).then(|| SECRET.to_string()),
+        aucun_fichier,
+    )
+    .expect("secret");
     assert!(!format!("{secret} {secret:?}").contains(SECRET));
 }
 

@@ -21,7 +21,10 @@
 use crate::application::ports::{
     LectureDeploiements, Reconciliateur, RenduCompte, VerificateurDepotCible,
 };
-use crate::domain::{Abstention, AppError, CompteRendu, IdentifiantDemande, Substrat};
+use crate::domain::{
+    juger_autorisation, juger_depot, juger_etat, juger_reconciliation, Abstention, AppError,
+    CibleDeploiement, CompteRendu, IdentifiantDemande, MotifEchec, Substrat,
+};
 
 /// Ce que l'exécutant a fait d'une demande.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -57,7 +60,44 @@ impl Executant<'_> {
     /// Une erreur (Kongruenz injoignable, réponse hors contrat, compte rendu
     /// refusé) ne produit aucune nouvelle tentative : elle remonte.
     pub fn traiter(&self, demande: &IdentifiantDemande) -> Result<Issue, AppError> {
-        let _ = demande;
-        todo!("story L.4, vert")
+        let vue = self.lecture.lire(demande)?;
+        if let Some(abstention) = juger_etat(&vue, demande) {
+            return Ok(Issue::Abstention(abstention));
+        }
+        let verification = self.lecture.verifier_chaine(demande)?;
+        let constat = juger_autorisation(&vue, &verification, self.substrat)
+            .and_then(|cible| self.appliquer(&cible).map(|()| cible));
+        let compte_rendu = match constat {
+            Ok(cible) => CompteRendu::Application {
+                demande_id: demande.clone(),
+                revision: cible.revision,
+                substrat: cible.substrat,
+            },
+            Err(motif) => CompteRendu::Echec {
+                demande_id: demande.clone(),
+                substrat: self.substrat,
+                motif,
+            },
+        };
+        let accuse = self.rendu.rendre(&compte_rendu)?;
+        Ok(Issue::Rendu {
+            compte_rendu,
+            doublon: accuse.doublon,
+        })
+    }
+
+    /// Le dépôt, puis Flux. Le réconciliateur n'est appelé qu'après un dépôt
+    /// admis ; une erreur d'un port vaut le motif de son étape.
+    fn appliquer(&self, cible: &CibleDeploiement) -> Result<(), MotifEchec> {
+        let depot = self
+            .depot
+            .verifier(cible)
+            .map_err(|_| MotifEchec::DepotNonConforme)?;
+        juger_depot(depot)?;
+        let issue = self
+            .reconciliateur
+            .reconcilier(cible)
+            .map_err(|_| MotifEchec::ReconciliationEchouee)?;
+        juger_reconciliation(issue)
     }
 }

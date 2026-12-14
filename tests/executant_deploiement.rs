@@ -158,7 +158,10 @@ impl RenduDouble {
 
 impl RenduCompte for RenduDouble {
     fn rendre(&self, compte_rendu: &CompteRendu) -> Result<AccuseCompteRendu, AppError> {
-        self.rendus.lock().expect("verrou").push(compte_rendu.clone());
+        self.rendus
+            .lock()
+            .expect("verrou")
+            .push(compte_rendu.clone());
         if self.refuse {
             return Err(AppError::ServiceTiers {
                 service: "kongruenz".to_string(),
@@ -355,7 +358,11 @@ fn negative_une_demande_non_autorisee_ne_produit_rien() {
         Issue::Abstention(Abstention::NonAutorisee)
     );
     banc.rien_n_a_ete_fait();
-    assert_eq!(banc.lecture.verifications(), 0, "rien à vérifier avant l'autorisation");
+    assert_eq!(
+        banc.lecture.verifications(),
+        0,
+        "rien à vérifier avant l'autorisation"
+    );
 }
 
 #[test]
@@ -449,7 +456,10 @@ fn negative_un_substrat_different_rend_substrat_different_au_nom_de_l_executant(
     assert_eq!(banc.motif(), MotifEchec::SubstratDifferent);
     // Le constat nomme le substrat de l'exécutant, pas celui de
     // l'autorisation (attente-l2 L2-4 de Kongruenz).
-    assert_eq!(banc.rendu.rendus(), vec![echec(MotifEchec::SubstratDifferent)]);
+    assert_eq!(
+        banc.rendu.rendus(),
+        vec![echec(MotifEchec::SubstratDifferent)]
+    );
     assert!(banc.reconciliateur.appels().is_empty());
     assert!(banc.depot.jugees().is_empty());
 }
@@ -512,7 +522,9 @@ fn negative_un_point_irreversible_rend_point_irreversible() {
 fn negative_un_compte_rendu_refuse_remonte_sans_nouvelle_tentative() {
     let mut banc = Banc::favorable();
     banc.rendu.refuse = true;
-    let erreur = banc.traiter().expect_err("le refus de Kongruenz doit remonter");
+    let erreur = banc
+        .traiter()
+        .expect_err("le refus de Kongruenz doit remonter");
     assert!(erreur.to_string().contains("objet_clos"), "{erreur}");
     assert_eq!(banc.rendu.rendus().len(), 1, "une seule tentative");
 }
@@ -636,7 +648,10 @@ fn edge_le_meme_compte_rendu_porte_toujours_le_meme_identifiant_de_message() {
     assert_ne!(premier, application.message_id());
 
     // Forme d'un UUID de version 8, variante RFC 9562.
-    assert!(IdentifiantDemande::depuis_texte(&premier).is_ok(), "{premier}");
+    assert!(
+        IdentifiantDemande::depuis_texte(&premier).is_ok(),
+        "{premier}"
+    );
     let octets: Vec<char> = premier.chars().collect();
     assert_eq!(octets[14], '8', "version 8 attendue : {premier}");
     assert!(matches!(octets[19], '8' | '9' | 'a' | 'b'), "{premier}");
@@ -650,7 +665,10 @@ fn edge_deux_demandes_n_ont_jamais_le_meme_identifiant_de_message() {
         substrat: Substrat::PosteK3d,
         motif: MotifEchec::ChaineRompue,
     };
-    assert_ne!(echec(MotifEchec::ChaineRompue).message_id(), autre.message_id());
+    assert_ne!(
+        echec(MotifEchec::ChaineRompue).message_id(),
+        autre.message_id()
+    );
 }
 
 // ═════════════════════════════════════════════════════════════
@@ -717,7 +735,10 @@ fn security_le_substrat_est_juge_avant_le_depot() {
         rejeu_intact(),
     );
     let _ = banc.motif();
-    assert!(banc.depot.jugees().is_empty(), "le dépôt d'un autre substrat n'est pas lu");
+    assert!(
+        banc.depot.jugees().is_empty(),
+        "le dépôt d'un autre substrat n'est pas lu"
+    );
 }
 
 #[test]
