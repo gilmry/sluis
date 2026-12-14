@@ -1,6 +1,6 @@
 # ADR-049 : Paliers de substrat, du poste au Kubernetes managé, RGPD avant l'éclatement, Keycloak et OpenBao partagés en dernier
 
-- **Statut** : Proposé le 2026-12-14, à contresigner par le superviseur.
+- **Statut** : Proposé le 2026-12-14, **contresigné le 2026-12-14** par le superviseur : « tout est accepté ».
 - **Décision du superviseur du 2026-12-14**, à l'origine de cet ADR : aligner Kongruenz, Sluis Lite
   et Sluis sur une seule feuille de route, « palier K3 fractal (dev, staging, prod), machine dev,
   VPS k3d et VPS k3s, K8s managé toutes zones confondues, puis éclatement des zones, avec un palier
