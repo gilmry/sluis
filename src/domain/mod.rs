@@ -12,6 +12,7 @@ pub mod capacite;
 pub mod charge_declaree;
 pub mod contrat_depot;
 pub mod convergence;
+pub mod deploiement_consenti;
 pub mod diagnostic;
 pub mod error;
 pub mod etiquette_signee;
@@ -43,6 +44,12 @@ pub use capacite::{
 pub use charge_declaree::{CibleCapacite, DeclarationCharge, Verdict, TAUX_ECHEC_TOLERE};
 pub use contrat_depot::{ContratDepot, VERSION_CONTRAT_DEPOT};
 pub use convergence::{etablir as etablir_convergence, PreuveConvergence};
+pub use deploiement_consenti::{
+    juger_autorisation, juger_depot, juger_etat, juger_reconciliation, Abstention, Application,
+    AutorisationLue, CibleDeploiement, CompteRendu, EnvironnementDeploiement, EtatChaine,
+    EtatDemande, EtatDepot, HachageEntree, IdentifiantDemande, IssueReconciliation, MotifEchec,
+    Revision, Substrat, VerificationChaine, VueDeploiement, VERSION_CONTRAT_KONGRUENZ,
+};
 pub use diagnostic::{EtatBinaire, Identifiant, Moteur, RapportDiagnostic};
 pub use error::AppError;
 pub use etiquette_signee::{

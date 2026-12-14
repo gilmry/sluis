@@ -42,6 +42,67 @@ pub struct FichierConfiguration {
     /// Section barrière de déploiement (ADR-021) : les contrôles déclarés.
     #[serde(default)]
     pub barriere: SectionBarriere,
+    /// Section de l'exécutant du déploiement consenti (ADR-047 § 4).
+    ///
+    /// **Absente par défaut** : sans elle, `sluis executer-demande` refuse de
+    /// démarrer. Elle ne porte aucun secret : le secret du client Keycloak
+    /// vient de `SLUIS_EXECUTANT_SECRET_FICHIER` (un chemin) ou de
+    /// `SLUIS_EXECUTANT_SECRET`, et le kubeconfig est un chemin, jamais lu par
+    /// Sluis.
+    #[serde(default)]
+    pub executant: Option<SectionExecutant>,
+}
+
+/// Réglages de l'exécutant du déploiement consenti (ADR-047 § 4 et § 5).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SectionExecutant {
+    /// Le substrat que cet exécutant sert, et lui seul (`poste-k3d`…).
+    pub substrat: String,
+    /// Adresse de Kongruenz, par exemple `http://127.0.0.1:8080`.
+    pub kongruenz: String,
+    /// Point d'émission des jetons du royaume (client credentials).
+    pub jeton_url: String,
+    /// Client Keycloak de l'exécutant.
+    pub client_id: String,
+    /// Portée demandée ; celle du contrat par défaut.
+    #[serde(default = "portee_executant_par_defaut")]
+    pub portee: String,
+    /// Chemin du kubeconfig, transmis à `kubectl` par `KUBECONFIG`.
+    pub kubeconfig: String,
+    /// Espace de noms des objets Flux.
+    #[serde(default = "espace_flux_par_defaut")]
+    pub espace_flux: String,
+    /// Délai maximal de la réconciliation, en secondes (300 par défaut).
+    #[serde(default = "delai_reconciliation_par_defaut")]
+    pub delai_reconciliation_secondes: u64,
+    /// Une entrée par application de la liste fermée que cet exécutant sert.
+    #[serde(default)]
+    pub applications: std::collections::BTreeMap<String, SectionApplicationExecutant>,
+}
+
+/// Une application servie par l'exécutant.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SectionApplicationExecutant {
+    /// Copie locale du dépôt cible, jugée à la révision autorisée.
+    pub depot: String,
+    /// Nom du `GitRepository` de Flux.
+    pub source: String,
+    /// Nom de la `Kustomization` de Flux.
+    pub kustomization: String,
+}
+
+fn portee_executant_par_defaut() -> String {
+    "deploiement:rendre-compte".to_string()
+}
+
+fn espace_flux_par_defaut() -> String {
+    "flux-system".to_string()
+}
+
+fn delai_reconciliation_par_defaut() -> u64 {
+    300
 }
 
 /// Les contrôles de la barrière de déploiement (ADR-021).
