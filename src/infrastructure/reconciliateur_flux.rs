@@ -29,7 +29,8 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::application::ports::{EnvironnementIsole, Executeur, Reconciliateur, SortieProcessus};
 use crate::domain::{
-    AppError, Application, CibleDeploiement, GenreSource, IssueReconciliation, ValeurSure,
+    artefact_applique, empreinte_de_revision_oci, est_le_commit, AppError, Application,
+    CibleDeploiement, GenreSource, IssueReconciliation, ValeurSure,
 };
 use crate::infrastructure::process::PATH_TOFU;
 
@@ -38,6 +39,17 @@ const KUBECTL: &str = "kubectl";
 
 /// Annotation qui demande une réconciliation aux contrôleurs de Flux.
 const ANNOTATION_RECONCILIATION: &str = "reconcile.fluxcd.io/requestedAt";
+
+/// Ce que l'on lit d'un `OCIRepository`, d'un seul tenant : la dernière
+/// demande traitée, la révision de l'artefact et son origine (annotation
+/// `org.opencontainers.image.revision`). Les points de l'annotation sont
+/// échappés pour jsonpath (à confirmer en grappe, L.5).
+const JSONPATH_SOURCE_OCI: &str = r"{.status.lastHandledReconcileAt}|{.status.artifact.revision}|{.status.artifact.metadata.org\.opencontainers\.image\.revision}";
+
+/// Ce que l'on lit d'une `Kustomization` servie par un `OCIRepository` : la
+/// révision appliquée et son origine.
+const JSONPATH_APPLIQUEE_OCI: &str =
+    "{.status.lastAppliedRevision}|{.status.lastAppliedOriginRevision}";
 
 /// Intervalle entre deux lectures de l'état.
 const INTERVALLE: Duration = Duration::from_secs(5);
@@ -127,12 +139,18 @@ impl<E: Executeur> ReconciliateurFlux<E> {
 
     /// Lit un champ de l'état d'un objet, vide si la lecture échoue.
     fn lire_etat(&self, genre: &str, nom: &ValeurSure, chemin: &str) -> Result<String, AppError> {
+        self.lire_brut(genre, nom, &format!("{{{chemin}}}"))
+    }
+
+    /// Lit l'état d'un objet selon un gabarit jsonpath, vide si la lecture
+    /// échoue.
+    fn lire_brut(&self, genre: &str, nom: &ValeurSure, gabarit: &str) -> Result<String, AppError> {
         let sortie = self.kubectl(&[
             "get",
             genre,
             nom.valeur(),
             "--output",
-            &format!("jsonpath={{{chemin}}}"),
+            &format!("jsonpath={gabarit}"),
         ])?;
         Ok(if sortie.reussi() {
             sortie.sortie.trim().to_string()
@@ -162,9 +180,20 @@ impl<E: Executeur> Reconciliateur for ReconciliateurFlux<E> {
                         cible.application
                     ),
                 })?;
-        if objets.genre == GenreSource::Oci {
-            return Ok(IssueReconciliation::Echouee);
+        match objets.genre {
+            GenreSource::Git => self.reconcilier_git(objets, cible),
+            GenreSource::Oci => self.reconcilier_oci(objets, cible),
         }
+    }
+}
+
+impl<E: Executeur> ReconciliateurFlux<E> {
+    /// `GitRepository` (L.4) : épingler `spec.ref.commit`.
+    fn reconcilier_git(
+        &self,
+        objets: &ObjetsFlux,
+        cible: &CibleDeploiement,
+    ) -> Result<IssueReconciliation, AppError> {
         let commit = cible.revision.texte();
 
         // 1. Épingler la source sur le seul commit autorisé.
@@ -219,5 +248,116 @@ impl<E: Executeur> Reconciliateur for ReconciliateurFlux<E> {
         } else {
             IssueReconciliation::RevisionIntrouvable
         })
+    }
+
+    /// `OCIRepository` (L.4b, ADR-048 point 6) : épingler l'empreinte de
+    /// l'artefact dont l'origine est le commit autorisé. Rien n'est poussé :
+    /// l'artefact est publié par le harnais de Kongruenz.
+    fn reconcilier_oci(
+        &self,
+        objets: &ObjetsFlux,
+        cible: &CibleDeploiement,
+    ) -> Result<IssueReconciliation, AppError> {
+        let commit = &cible.revision;
+        let source = &objets.source;
+
+        // 1. Lever un épinglage précédent : la source revient à l'étiquette
+        //    que déclare le dépôt.
+        let levee = serde_json::json!({ "spec": { "ref": { "digest": null } } }).to_string();
+        if !self.corriger("ocirepository", source, &levee)? {
+            return Ok(IssueReconciliation::Echouee);
+        }
+
+        // 2. Demander la réconciliation de la source.
+        let demande = format!("{}-{}", (self.instant)(), commit.texte());
+        if !self.demander("ocirepository", source, &demande)? {
+            return Ok(IssueReconciliation::Echouee);
+        }
+
+        // 3. Attendre que la source ait traité cette demande, et lire d'un
+        //    seul tenant l'artefact et son origine.
+        let mut restantes = self.lectures;
+        let mut empreinte = None;
+        while restantes > 0 && empreinte.is_none() {
+            if restantes < self.lectures {
+                (self.pause)(INTERVALLE);
+            }
+            restantes -= 1;
+            let lu = self.lire_brut("ocirepository", source, JSONPATH_SOURCE_OCI)?;
+            let mut champs = lu.splitn(3, '|');
+            let (traitee, revision, origine) = (
+                champs.next().unwrap_or_default(),
+                champs.next().unwrap_or_default(),
+                champs.next().unwrap_or_default(),
+            );
+            if traitee != demande || !est_le_commit(origine, commit) {
+                continue;
+            }
+            match empreinte_de_revision_oci(revision) {
+                Some(lue) => empreinte = Some(lue),
+                None => return Ok(IssueReconciliation::Echouee),
+            }
+        }
+        let Some(empreinte) = empreinte else {
+            return Ok(IssueReconciliation::RevisionIntrouvable);
+        };
+
+        // 4. Épingler cette empreinte, et rien d'autre.
+        let epinglage =
+            serde_json::json!({ "spec": { "ref": { "digest": empreinte.texte() } } }).to_string();
+        if !self.corriger("ocirepository", source, &epinglage)? {
+            return Ok(IssueReconciliation::Echouee);
+        }
+
+        // 5. Demander la réconciliation, source puis Kustomization.
+        let demande = format!("{demande}-epingle");
+        for (genre, nom) in [
+            ("ocirepository", source),
+            ("kustomization", &objets.kustomization),
+        ] {
+            if !self.demander(genre, nom, &demande)? {
+                return Ok(IssueReconciliation::Echouee);
+            }
+        }
+
+        // 6. Constater, dans le délai restant (une lecture au moins).
+        for lecture in 0..restantes.max(1) {
+            if lecture > 0 {
+                (self.pause)(INTERVALLE);
+            }
+            let lu = self.lire_brut(
+                "kustomization",
+                &objets.kustomization,
+                JSONPATH_APPLIQUEE_OCI,
+            )?;
+            let (appliquee, origine) = lu.split_once('|').unwrap_or_default();
+            if artefact_applique(appliquee, origine, &empreinte, commit) {
+                return Ok(IssueReconciliation::Appliquee);
+            }
+        }
+        Ok(IssueReconciliation::Echouee)
+    }
+
+    /// `kubectl patch <genre> <nom> --type merge --patch <correctif>`.
+    fn corriger(&self, genre: &str, nom: &ValeurSure, correctif: &str) -> Result<bool, AppError> {
+        Ok(self
+            .kubectl(&[
+                "patch",
+                genre,
+                nom.valeur(),
+                "--type",
+                "merge",
+                "--patch",
+                correctif,
+            ])?
+            .reussi())
+    }
+
+    /// Pose la demande de réconciliation que surveillent les contrôleurs.
+    fn demander(&self, genre: &str, nom: &ValeurSure, demande: &str) -> Result<bool, AppError> {
+        let annotation = format!("{ANNOTATION_RECONCILIATION}={demande}");
+        Ok(self
+            .kubectl(&["annotate", "--overwrite", genre, nom.valeur(), &annotation])?
+            .reussi())
     }
 }

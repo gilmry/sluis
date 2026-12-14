@@ -12,10 +12,13 @@
 //! sortent du dépôt, la borne de taille et le journal des lectures (ADR-034,
 //! point 5).
 
+use std::collections::BTreeSet;
+
 use serde::Serialize;
 
 use crate::domain::contrat_depot::{SousEnsembleYaml, WORKFLOW_TIER1};
-use crate::domain::{Substrat, VerdictDepot, VERSION_CONTRAT_KONGRUENZ};
+use crate::domain::manifestes::{lire_documents, Document};
+use crate::domain::{Ecart, Substrat, VerdictDepot, VERSION_CONTRAT_KONGRUENZ};
 
 /// Version de ce contrat.
 pub const VERSION_CONTRAT_DEPOT_V2: u32 = 2;
@@ -125,20 +128,375 @@ pub enum VersionJugee {
 }
 
 /// Choisit la version d'un dépôt sur sa structure (ADR-048, point 2).
+///
+/// Le workflow de Tier 1 compte présent sous quelque forme que ce soit,
+/// lien cassé compris : un dépôt n'échappe pas à la v1 en le rendant
+/// illisible.
 pub fn discriminer(arbre: &dyn LecteurArbre) -> VersionJugee {
-    let _ = arbre;
-    VersionJugee::V1
+    match (
+        arbre.existe(WORKFLOW_TIER1),
+        arbre.existe(RACINE_DEPLOIEMENT),
+    ) {
+        (true, true) => VersionJugee::Ambigu,
+        (false, true) => VersionJugee::V2,
+        _ => VersionJugee::V1,
+    }
 }
 
-/// Le verdict d'un dépôt qui porte les deux marqueurs.
+/// Le verdict d'un dépôt qui porte les deux marqueurs : refusé, sans autre
+/// jugement.
 pub fn verdict_ambigu() -> VerdictDepot {
-    VerdictDepot::new(Vec::new(), Vec::new())
+    VerdictDepot::pour_version(
+        VERSION_CONTRAT_DEPOT_V2,
+        vec![Ecart {
+            regle: regles::VERSION,
+            chemin: WORKFLOW_TIER1.to_string(),
+            detail: format!(
+                "le dépôt porte le workflow de Tier 1 (contrat v1) et {RACINE_DEPLOIEMENT}/ \
+                 (contrat v2) : version ambiguë"
+            ),
+        }],
+        Vec::new(),
+    )
 }
 
 /// Juge un dépôt selon la version 2.
 pub fn juger_depot_v2(arbre: &dyn LecteurArbre) -> VerdictDepot {
-    let _ = arbre;
-    VerdictDepot::new(Vec::new(), Vec::new())
+    let mut juge = Juge::default();
+    if !arbre.est_dossier(RACINE_DEPLOIEMENT) {
+        juge.ecart(
+            regles::CELLULES,
+            &format!("{RACINE_DEPLOIEMENT}/"),
+            "n'est pas un dossier du dépôt".to_string(),
+        );
+        return juge.verdict();
+    }
+    juger_versions(arbre, &mut juge);
+    let mut cellules = 0;
+    for substrat in arbre.sous_dossiers(RACINE_DEPLOIEMENT) {
+        if Substrat::depuis_nom(&substrat).is_err() {
+            continue;
+        }
+        let dossier = format!("{RACINE_DEPLOIEMENT}/{substrat}");
+        for nom in arbre.sous_dossiers(&dossier) {
+            let cellule = format!("{dossier}/{nom}");
+            if arbre.existe(&format!("{cellule}/{FICHIER_CELLULE}")) {
+                cellules += 1;
+                juger_cellule(arbre, &cellule, &mut juge);
+            }
+        }
+    }
+    if cellules == 0 {
+        juge.ecart(
+            regles::CELLULES,
+            &format!("{RACINE_DEPLOIEMENT}/"),
+            format!(
+                "aucune cellule {RACINE_DEPLOIEMENT}/<substrat>/<cellule>/{FICHIER_CELLULE}, \
+                 <substrat> dans la liste fermée"
+            ),
+        );
+    }
+    juge.verdict()
+}
+
+/// Les écarts et remarques en cours.
+#[derive(Default)]
+struct Juge {
+    ecarts: Vec<Ecart>,
+    remarques: Vec<String>,
+}
+
+impl Juge {
+    fn ecart(&mut self, regle: &'static str, chemin: &str, detail: String) {
+        self.ecarts.push(Ecart {
+            regle,
+            chemin: chemin.to_string(),
+            detail,
+        });
+    }
+
+    fn verdict(self) -> VerdictDepot {
+        VerdictDepot::pour_version(VERSION_CONTRAT_DEPOT_V2, self.ecarts, self.remarques)
+    }
+}
+
+/// Vrai si `nom` est un nom de variable : `[A-Z][A-Z0-9_]*`.
+fn nom_de_version(nom: &str) -> bool {
+    let mut caracteres = nom.chars();
+    caracteres.next().is_some_and(|c| c.is_ascii_uppercase())
+        && caracteres.all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_')
+}
+
+fn juger_versions(arbre: &dyn LecteurArbre, juge: &mut Juge) {
+    if !arbre.est_fichier(FICHIER_VERSIONS) {
+        juge.ecart(
+            regles::VERSIONS,
+            FICHIER_VERSIONS,
+            "absent, ou hors du dépôt".to_string(),
+        );
+        return;
+    }
+    let texte = match arbre.lire(FICHIER_VERSIONS) {
+        Ok(texte) => texte,
+        Err(raison) => {
+            juge.ecart(regles::VERSIONS, FICHIER_VERSIONS, raison);
+            return;
+        }
+    };
+    let mut affectations = 0;
+    for (index, ligne) in texte.lines().enumerate() {
+        let ligne = ligne.trim();
+        if ligne.is_empty() || ligne.starts_with('#') {
+            continue;
+        }
+        match ligne.split_once('=') {
+            Some((nom, _)) if nom_de_version(nom) => affectations += 1,
+            _ => juge.ecart(
+                regles::VERSIONS,
+                FICHIER_VERSIONS,
+                format!("ligne {} : NOM=valeur attendu", index + 1),
+            ),
+        }
+    }
+    if affectations == 0 {
+        juge.ecart(
+            regles::VERSIONS,
+            FICHIER_VERSIONS,
+            "aucune version épinglée".to_string(),
+        );
+    }
+}
+
+/// Vrai si un chemin est relatif et purement descendant : ni `/` en tête,
+/// ni `..`, ni schéma d'URL.
+fn chemin_descendant(chemin: &str) -> bool {
+    !chemin.is_empty()
+        && !chemin.starts_with('/')
+        && !chemin.contains("://")
+        && !chemin.contains('\\')
+        && chemin.split('/').all(|partie| partie != "..")
+}
+
+/// Un chemin relatif sans `./` ni segments vides.
+fn normaliser(chemin: &str) -> String {
+    chemin
+        .split('/')
+        .filter(|partie| !partie.is_empty() && *partie != ".")
+        .collect::<Vec<_>>()
+        .join("/")
+}
+
+/// Un objet Flux lu dans une ressource de la cellule.
+struct Objet {
+    fichier: String,
+    document: Document,
+}
+
+fn juger_cellule(arbre: &dyn LecteurArbre, cellule: &str, juge: &mut Juge) {
+    let fichier = format!("{cellule}/{FICHIER_CELLULE}");
+    let Some(ressources) = lire_cellule(arbre, &fichier, juge) else {
+        return;
+    };
+
+    let mut objets = Vec::new();
+    for ressource in ressources {
+        if !chemin_descendant(&ressource) || ressource.contains('?') {
+            juge.ecart(
+                regles::RESSOURCES,
+                &fichier,
+                format!("« {ressource} » : une ressource est un fichier de la cellule"),
+            );
+            continue;
+        }
+        let chemin = format!("{cellule}/{}", normaliser(&ressource));
+        if !arbre.est_fichier(&chemin) {
+            juge.ecart(
+                regles::RESSOURCES,
+                &chemin,
+                "absente, ou hors du dépôt".to_string(),
+            );
+            continue;
+        }
+        match arbre.lire(&chemin).map(|texte| lire_documents(&texte)) {
+            Err(raison) => juge.ecart(regles::RESSOURCES, &chemin, raison),
+            Ok(Err(raison)) => juge.ecart(regles::MANIFESTES, &chemin, raison),
+            Ok(Ok(documents)) => objets.extend(documents.into_iter().map(|document| Objet {
+                fichier: chemin.clone(),
+                document,
+            })),
+        }
+    }
+    juger_objets(arbre, cellule, &objets, juge);
+}
+
+/// Lit le fichier de cellule et rend ses ressources, ou `None` après un
+/// écart.
+fn lire_cellule(arbre: &dyn LecteurArbre, fichier: &str, juge: &mut Juge) -> Option<Vec<String>> {
+    let texte = match arbre.lire(fichier) {
+        Ok(texte) => texte,
+        Err(raison) => {
+            juge.ecart(regles::RESSOURCES, fichier, raison);
+            return None;
+        }
+    };
+    let documents = match lire_documents(&texte) {
+        Ok(documents) => documents,
+        Err(raison) => {
+            juge.ecart(regles::RESSOURCES, fichier, raison);
+            return None;
+        }
+    };
+    let [document] = documents.as_slice() else {
+        juge.ecart(
+            regles::RESSOURCES,
+            fichier,
+            "un seul document est attendu".to_string(),
+        );
+        return None;
+    };
+    if document.valeur("apiVersion") != Some(API_CELLULE)
+        || document.valeur("kind") != Some(GENRE_CELLULE)
+    {
+        juge.ecart(
+            regles::RESSOURCES,
+            fichier,
+            format!("{API_CELLULE} {GENRE_CELLULE} attendu"),
+        );
+        return None;
+    }
+    let mut admis = true;
+    for cle in document.racines() {
+        if !CLES_CELLULE.contains(&cle.as_str()) {
+            admis = false;
+            juge.ecart(
+                regles::RESSOURCES,
+                fichier,
+                format!("« {cle} » hors du contrat : seules {CLES_CELLULE:?} sont admises"),
+            );
+        }
+    }
+    admis.then(|| document.liste("resources").unwrap_or_default().to_vec())
+}
+
+/// Les genres, les noms, les sources et les chemins des objets d'une cellule.
+fn juger_objets(arbre: &dyn LecteurArbre, cellule: &str, objets: &[Objet], juge: &mut Juge) {
+    let mut vus = BTreeSet::new();
+    let mut sources = BTreeSet::new();
+    let mut kustomizations = Vec::new();
+    for objet in objets {
+        let document = &objet.document;
+        let api = document.valeur("apiVersion").unwrap_or_default();
+        let genre = document.valeur("kind").unwrap_or_default();
+        if api.split('/').next() == Some(GROUPE_AUTOMATISATION) {
+            juge.ecart(
+                regles::APPROBATION,
+                &objet.fichier,
+                format!(
+                    "{genre} : une automatisation d'images avance la révision sans fait \
+                     {FAIT_APPROBATION}"
+                ),
+            );
+            continue;
+        }
+        if !GENRES_ADMIS.contains(&(api, genre)) {
+            juge.ecart(
+                regles::MANIFESTES,
+                &objet.fichier,
+                format!("« {api} {genre} » : genre hors du contrat v2"),
+            );
+            continue;
+        }
+        let (Some(nom), Some(espace)) = (
+            document.valeur("metadata.name"),
+            document.valeur("metadata.namespace"),
+        ) else {
+            juge.ecart(
+                regles::MANIFESTES,
+                &objet.fichier,
+                format!("{genre} : metadata.name et metadata.namespace sont requis"),
+            );
+            continue;
+        };
+        if !vus.insert((genre, espace, nom)) {
+            juge.ecart(
+                regles::MANIFESTES,
+                &objet.fichier,
+                format!("{genre} {espace}/{nom} déclaré deux fois"),
+            );
+            continue;
+        }
+        if api == API_SOURCE {
+            sources.insert((genre, espace, nom));
+        } else {
+            kustomizations.push((objet, espace, nom));
+        }
+    }
+    if kustomizations.is_empty() {
+        juge.ecart(
+            regles::CELLULES,
+            &format!("{cellule}/"),
+            "aucune Kustomization Flux dans la cellule".to_string(),
+        );
+    }
+    for (objet, espace, nom) in kustomizations {
+        juger_source(&objet.document, &objet.fichier, espace, nom, &sources, juge);
+        juger_chemin(arbre, &objet.document, &objet.fichier, nom, juge);
+    }
+}
+
+fn juger_source(
+    document: &Document,
+    fichier: &str,
+    espace: &str,
+    nom: &str,
+    sources: &BTreeSet<(&str, &str, &str)>,
+    juge: &mut Juge,
+) {
+    let genre = document.valeur("spec.sourceRef.kind").unwrap_or_default();
+    let source = document.valeur("spec.sourceRef.name").unwrap_or_default();
+    let espace_source = document
+        .valeur("spec.sourceRef.namespace")
+        .unwrap_or(espace);
+    let detail = if !SOURCES_APPLIQUEES.contains(&genre) {
+        format!("{nom} : « {genre} » n'est pas un genre de source admis ({SOURCES_APPLIQUEES:?})")
+    } else if espace_source != espace {
+        format!("{nom} : source dans un autre espace de noms ({espace_source})")
+    } else if !sources.contains(&(genre, espace, source)) {
+        format!("{nom} : {genre} {espace}/{source} non déclaré dans la cellule")
+    } else {
+        return;
+    };
+    juge.ecart(regles::SOURCES, fichier, detail);
+}
+
+fn juger_chemin(
+    arbre: &dyn LecteurArbre,
+    document: &Document,
+    fichier: &str,
+    nom: &str,
+    juge: &mut Juge,
+) {
+    let chemin = document.valeur("spec.path").unwrap_or_default();
+    if !chemin_descendant(chemin) {
+        juge.ecart(
+            regles::CHEMINS,
+            fichier,
+            format!("{nom} : spec.path « {chemin} » absent, absolu ou remontant"),
+        );
+        return;
+    }
+    let normalise = normaliser(chemin);
+    let dans_l_arbre = if normalise.is_empty() {
+        RACINE_DEPLOIEMENT.to_string()
+    } else {
+        format!("{RACINE_DEPLOIEMENT}/{normalise}")
+    };
+    if !arbre.est_dossier(&dans_l_arbre) {
+        juge.remarques.push(format!(
+            "{fichier} : {nom} : spec.path {chemin} absent de l'arbre ({dans_l_arbre}/) ; \
+             l'artefact publié doit le porter"
+        ));
+    }
 }
 
 /// Le discriminant, tel que publié.

@@ -336,9 +336,19 @@ fn negative_un_fichier_de_cellule_d_un_autre_genre() {
 #[test]
 fn negative_une_ressource_absente() {
     rougit_sous(
-        &conforme().sans(&cellule("sources.yaml")),
+        &conforme().avec(
+            &cellule("kustomization.yaml"),
+            &format!("{KUSTOMIZATION}- absente.yaml\n"),
+        ),
         regles::RESSOURCES,
-        "sources.yaml absent",
+        "absente.yaml listée, absente",
+    );
+    // Retirer une ressource qui déclarait la source laisse aussi ses
+    // Kustomizations sans source : les deux se voient.
+    let verdict = verdict(&conforme().sans(&cellule("sources.yaml")));
+    assert_eq!(
+        regles_en_ecart(&verdict),
+        BTreeSet::from([regles::RESSOURCES, regles::SOURCES])
     );
 }
 

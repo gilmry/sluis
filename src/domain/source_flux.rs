@@ -81,11 +81,20 @@ pub struct EmpreinteOci(String);
 impl EmpreinteOci {
     /// Lit une empreinte.
     pub fn depuis_texte(texte: &str) -> Result<Self, AppError> {
-        let _ = texte;
-        Err(AppError::Analyse {
-            quoi: "empreinte OCI".to_string(),
-            detail: "non écrit".to_string(),
-        })
+        let valide = texte.strip_prefix("sha256:").is_some_and(|hex| {
+            hex.len() == 64
+                && hex
+                    .chars()
+                    .all(|c| c.is_ascii_digit() || ('a'..='f').contains(&c))
+        });
+        if valide {
+            Ok(Self(texte.to_string()))
+        } else {
+            Err(AppError::Analyse {
+                quoi: "empreinte OCI".to_string(),
+                detail: "`sha256:` suivi de 64 hexadécimaux minuscules est attendu".to_string(),
+            })
+        }
     }
 
     /// L'empreinte, `sha256:<hex>`.
@@ -113,8 +122,12 @@ pub fn est_le_commit(lue: &str, commit: &Revision) -> bool {
 /// L'empreinte d'une révision d'artefact OCI : `sha256:<hex>` ou
 /// `<étiquette>@sha256:<hex>`. `None` pour toute autre forme.
 pub fn empreinte_de_revision_oci(lue: &str) -> Option<EmpreinteOci> {
-    let _ = lue;
-    None
+    let empreinte = match lue.split_once('@') {
+        Some((etiquette, empreinte)) if !etiquette.is_empty() => empreinte,
+        Some(_) => return None,
+        None => lue,
+    };
+    EmpreinteOci::depuis_texte(empreinte).ok()
 }
 
 /// Vrai si la `Kustomization` a appliqué exactement l'artefact épinglé :
@@ -126,6 +139,6 @@ pub fn artefact_applique(
     empreinte: &EmpreinteOci,
     commit: &Revision,
 ) -> bool {
-    let _ = (revision_appliquee, origine_appliquee, empreinte, commit);
-    false
+    empreinte_de_revision_oci(revision_appliquee).as_ref() == Some(empreinte)
+        && est_le_commit(origine_appliquee, commit)
 }
