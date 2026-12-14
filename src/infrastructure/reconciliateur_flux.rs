@@ -22,8 +22,9 @@
 //!   (`status.lastHandledReconcileAt`), n'épingler l'empreinte de l'artefact
 //!   (`spec.ref.digest`) que si son origine (`org.opencontainers.image.revision`,
 //!   écrite par `flux push artifact --revision`) est le commit autorisé, puis
-//!   constater que la `Kustomization` a appliqué cette empreinte et cette
-//!   origine (`lastAppliedRevision`, `lastAppliedOriginRevision`). Rien
+//!   constater que la `Kustomization` a traité la demande, est `Ready`, et a
+//!   appliqué cette empreinte et cette origine (`lastHandledReconcileAt`,
+//!   `lastAppliedRevision`, `lastAppliedOriginRevision`). Rien
 //!   n'est poussé dans un registre : la publication reste au harnais de
 //!   Kongruenz.
 //!
@@ -61,10 +62,11 @@ const ANNOTATION_RECONCILIATION: &str = "reconcile.fluxcd.io/requestedAt";
 /// échappés pour jsonpath (à confirmer en grappe, L.5).
 const JSONPATH_SOURCE_OCI: &str = r"{.status.lastHandledReconcileAt}|{.status.artifact.revision}|{.status.artifact.metadata.org\.opencontainers\.image\.revision}";
 
-/// Ce que l'on lit d'une `Kustomization` servie par un `OCIRepository` : la
-/// révision appliquée et son origine.
-const JSONPATH_APPLIQUEE_OCI: &str =
-    "{.status.lastAppliedRevision}|{.status.lastAppliedOriginRevision}";
+/// Ce que l'on lit d'une `Kustomization` servie par un `OCIRepository`, d'un
+/// seul tenant : la dernière demande traitée, la condition `Ready`, la
+/// révision appliquée et son origine. Sans la demande traitée, un artefact
+/// appliqué avant le consentement passerait pour le constat.
+const JSONPATH_APPLIQUEE_OCI: &str = r#"{.status.lastHandledReconcileAt}|{.status.conditions[?(@.type=="Ready")].status}|{.status.lastAppliedRevision}|{.status.lastAppliedOriginRevision}"#;
 
 /// Intervalle entre deux lectures de l'état.
 const INTERVALLE: Duration = Duration::from_secs(5);
@@ -336,8 +338,17 @@ impl<E: Executeur> ReconciliateurFlux<E> {
                 &objets.kustomization,
                 JSONPATH_APPLIQUEE_OCI,
             )?;
-            let (appliquee, origine) = lu.split_once('|').unwrap_or_default();
-            if artefact_applique(appliquee, origine, &empreinte, commit) {
+            let mut champs = lu.splitn(4, '|');
+            let (traitee, prete, appliquee, origine) = (
+                champs.next().unwrap_or_default(),
+                champs.next().unwrap_or_default(),
+                champs.next().unwrap_or_default(),
+                champs.next().unwrap_or_default(),
+            );
+            if traitee == demande
+                && prete == "True"
+                && artefact_applique(appliquee, origine, &empreinte, commit)
+            {
                 return Ok(IssueReconciliation::Appliquee);
             }
         }

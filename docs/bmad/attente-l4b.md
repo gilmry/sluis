@@ -30,7 +30,9 @@ une version, et ne doit pas être modifié.
 - **Option 1 (appliquée)** : la structure. Workflow de Tier 1 présent (même en lien cassé) sans
   `deploiement/` : v1. Ni l'un ni l'autre : v1, verdict inchangé. `deploiement/` sans workflow : v2.
   **Les deux : refusé**, écart `version`. Raison du refus : jugé v1, le `deploiement/` que
-  l'exécutant fait réconcilier par Flux ne serait lu par personne.
+  l'exécutant fait réconcilier par Flux ne serait lu par personne. **Seule exception à « la v1
+  inchangée »** : un dépôt v1 conforme qui porterait aussi un `deploiement/` passe de conforme à
+  refusé. Aucun n'est connu ; c'est un choix à valider.
 - **Option 2** : un fichier de déclaration à la racine (`sluis.contrat: 2`). Plus explicite, mais
   Kongruenz devrait l'ajouter : arrêt et décision. Possible dans une v3.
 
@@ -67,21 +69,37 @@ eux réécrits dans des dossiers existants).
 
 **Contexte.** `OCIRepository.spec.ref` n'a que `tag`, `semver`, `semverFilter` et `digest` (CRD de
 Flux v2.10.2, `flux install --export`, lu sans grappe) ; pas de `commit`. Le harnais de Kongruenz
-pousse toujours `kongruenz/applications:dev` et `kongruenz/deploiement:dev` ; le commit n'est que
-dans `--revision "<branche>@sha1:<commit>"` (suffixé `-modifie` si `deploiement/` n'est pas propre),
-écrit dans l'annotation `org.opencontainers.image.revision` (`flux push artifact --help`).
+pousse toujours `kongruenz/applications:dev` (`harness/livrer-applications.sh`) et
+`kongruenz/deploiement:dev` (`harness/terrain-lever.sh`) ; le commit n'est que dans
+`--revision "<branche>@sha1:<commit>"`. `livrer-applications.sh` le suffixe de `-modifie` quand
+`deploiement/` n'est pas propre ; `terrain-lever.sh` ne le fait pas, et réécrit des fichiers de
+l'artefact avant de pousser. `flux push artifact --help` dit seulement « the source revision in the
+format '<branch|tag>@sha1:<commit-sha>' » ; que cette révision soit l'annotation
+`org.opencontainers.image.revision` est **déduit** du CRD de la `Kustomization`
+(`lastAppliedOriginRevision` : « for OCI it's the value associated with the key
+org.opencontainers.image.revision ») : à confirmer en grappe.
 
 - **Option 1 (appliquée)** : lever l'empreinte précédente (`{"spec":{"ref":{"digest":null}}}`),
   demander la réconciliation, attendre que la source l'ait traitée, n'épingler
   `spec.ref.digest` que si l'origine de l'artefact est **exactement** le commit autorisé
   (`-modifie` refusé), puis constater `lastAppliedRevision` (même empreinte) et
   `lastAppliedOriginRevision` (même commit). Aucun changement de Kongruenz.
-- **Option 2** : épingler `spec.ref.tag: <commit>`. Le plus simple, mais le harnais devrait pousser
-  aussi une étiquette par commit : **modification de Kongruenz, arrêt et décision du PO**.
+- **Option 2** : épingler `spec.ref.tag: <commit>`. Le plus simple, sans lever d'empreinte, mais le
+  harnais devrait pousser aussi une étiquette par commit : **modification de Kongruenz, arrêt et
+  décision du PO**.
+- **Option 3, notée** : lire le manifeste de l'artefact dans le registre (empreinte, annotation)
+  avant tout geste sur la grappe. Un client du registre et sa configuration en plus.
+
+**Écart à ADR-047 § 4, à trancher** (« la révision nommée, et rien d'autre ») : le premier geste de
+l'option 1 lève l'empreinte **avant** de vérifier l'origine. Flux peut alors appliquer, sur toutes
+les `Kustomization` de la source, ce que `dev` porte à ce moment ; si ce n'est pas le commit
+autorisé, l'exécutant rend `revision_introuvable` et la source reste sur `dev`. Les options 2 et 3
+ferment cet écart.
 
 **Limites de l'option 1**, écrites dans ADR-048 :
 - tant que la source suit `dev`, Flux applique ce que le harnais y pousse, sans consentement ;
-- le déploiement suivant lève l'empreinte : la fenêtre se rouvre le temps de la réconciliation ;
+- le déploiement suivant lève l'empreinte : la fenêtre se rouvre jusqu'au nouvel épinglage, ou
+  durablement si `dev` ne porte pas le commit autorisé ;
 - l'annotation de révision est déclarée par celui qui pousse, pas prouvée (pas de `spec.verify`) ;
 - si le même commit est repoussé sous `dev` avec un autre contenu (secrets régénérés), c'est
   l'artefact courant de l'étiquette qui est épinglé.
@@ -105,6 +123,27 @@ Le genre `git` de L.4 n'a pas été changé : il ne lit pas `lastHandledReconcil
   hors forme ou `Kustomization` qui n'applique pas : `reconciliation_echouee`.
 - **Option 2** : un délai par attente. Plus de marge, mais le délai configuré ne borne plus la
   commande.
+
+Attention en L.5 : `application-taginy` et `application-carnet` déclarent `timeout: 15m` chez
+Kongruenz, contre 300 s de délai par défaut ici. Un délai trop court rend un faux
+`reconciliation_echouee` : régler `delai_reconciliation_secondes` au moins au `timeout` de la
+`Kustomization`.
+
+## L4b-7b — Le constat d'une `Kustomization` servie par une source OCI · [à confirmer]
+
+**Contexte (trouvaille de relecture).** La source suit `dev` à une minute : l'artefact est souvent
+appliqué **avant** le consentement. Lire `lastAppliedRevision` seul constaterait un état antérieur à
+la demande de l'exécutant, même `Kustomization` suspendue ou en échec depuis.
+
+- **Option 1 (appliquée)** : lire d'un seul tenant `lastHandledReconcileAt`, la condition `Ready`,
+  `lastAppliedRevision` et `lastAppliedOriginRevision` ; n'admettre le constat que si la demande
+  traitée est celle de l'exécutant, `Ready` vaut `True`, l'empreinte et l'origine sont les bonnes.
+- **Option 2** : ne lire que la révision appliquée, comme le genre `git` de L.4. Plus simple, mais
+  L.5 ne prouverait pas que l'application suit le consentement.
+
+À confirmer en grappe : que `lastHandledReconcileAt` soit écrit à la fin de la réconciliation, avec
+la condition `Ready` de cette réconciliation, et la forme du filtre jsonpath
+`{.status.conditions[?(@.type=="Ready")].status}` chez `kubectl`.
 
 ## L4b-8 — `genre_source` requis, sans défaut · [à confirmer]
 
@@ -169,5 +208,6 @@ Même question qu'en L4-2 : la CI de Sluis doit-elle cloner Kongruenz ?
   mutations jouées à la main, non commitées : la demande traitée non vérifiée
   (`traitee != demande` retiré, 1 test rouge), le cas ambigu jugé v1 (2 tests rouges), `..` admis
   dans un chemin (1 test rouge), un élément-correspondance rangé comme scalaire (survivant d'abord,
-  tué par un test unitaire de `manifestes` ajouté au bleu). À déclarer quand Sluis aura un
-  catalogue.
+  tué par un test unitaire de `manifestes` ajouté au bleu) ; puis, après L4b-7b, la demande
+  traitée par la `Kustomization` non vérifiée (1 test rouge) et `Ready` non vérifié (1 test
+  rouge). À déclarer quand Sluis aura un catalogue.

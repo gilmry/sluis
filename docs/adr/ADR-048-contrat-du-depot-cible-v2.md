@@ -68,9 +68,9 @@ prouver d'autre.
    `deploiement/`.
 
 3. **Ce que la v2 exige**, chaque règle rendant un écart nommé :
-   - **`versions`** : `deploiement/versions.env` existe, dans le dépôt, et chaque ligne est vide, un
-     commentaire `#` ou une affectation `NOM=valeur` (`NOM` en majuscules, chiffres et `_`). C'est le
-     fichier unique d'ADR-046 § 1.
+   - **`versions`** : `deploiement/versions.env` existe, dans le dépôt, porte au moins une
+     affectation, et chaque ligne est vide, un commentaire `#` ou une affectation `NOM=valeur`
+     (`NOM` en majuscules, chiffres et `_`). C'est le fichier unique d'ADR-046 § 1.
    - **`cellules`** : au moins une **cellule Flux** `deploiement/<substrat>/<cellule>/kustomization.yaml`,
      `<substrat>` pris dans la liste fermée des substrats (ceux du contrat de Kongruenz, ADR-018 de
      Kongruenz). Une cellule porte au moins une `Kustomization` Flux.
@@ -113,10 +113,14 @@ prouver d'autre.
    - `git` (L.4) : `spec.ref.commit` du `GitRepository` ;
    - `oci` (L.4b) : l'`OCIRepository` reste sur l'étiquette que déclare le dépôt (`dev` chez
      Kongruenz). L'exécutant lève un épinglage précédent (`spec.ref.digest` retiré), fait réconcilier
-     la source, et n'épingle **l'empreinte** de l'artefact (`spec.ref.digest`) que si la révision
-     d'origine de cet artefact (annotation `org.opencontainers.image.revision`, écrite par
-     `flux push artifact --revision <branche>@sha1:<commit>`) est exactement le commit autorisé.
-     Il constate ensuite que la `Kustomization` a appliqué cette empreinte et cette origine.
+     la source, attend qu'elle ait traité sa demande (`status.lastHandledReconcileAt`), et
+     n'épingle **l'empreinte** de l'artefact (`spec.ref.digest`) que si la révision d'origine de
+     cet artefact est exactement le commit autorisé. Cette origine est l'annotation
+     `org.opencontainers.image.revision` (CRD de Flux v2.10.2 : `lastAppliedOriginRevision` en
+     est la valeur pour une source OCI) ; que `flux push artifact --revision
+     <branche>@sha1:<commit>` l'écrive est déduit, **à confirmer en grappe**. Il constate ensuite
+     que la `Kustomization` a traité sa demande, est `Ready`, et a appliqué cette empreinte et
+     cette origine : un état appliqué avant le consentement ne vaut pas constat.
    - **L'exécutant ne publie rien** : pousser l'artefact reste au harnais de Kongruenz (décision du
      PO du 2026-12-14).
 
@@ -141,8 +145,13 @@ prouver d'autre.
 - **Exiger l'existence de chaque `spec.path`** : rougit sur Kongruenz, dont l'artefact reçoit des
   secrets chiffrés qui ne sont pas dans Git. Le contrôle reste visible, en remarque.
 - **Épingler l'`OCIRepository` par une étiquette égale au commit** : le plus simple pour
-  l'exécutant, mais le harnais de Kongruenz ne pousse que l'étiquette `dev` ; il faudrait le
-  modifier. Reste possible si le PO le décide (registre `docs/bmad/attente-l4b.md`).
+  l'exécutant, sans fenêtre sur `dev`, mais le harnais de Kongruenz ne pousse que l'étiquette
+  `dev` ; il faudrait le modifier. Reste possible si le PO le décide (registre
+  `docs/bmad/attente-l4b.md`).
+- **Lire le manifeste de l'artefact dans le registre avant d'épingler** : l'empreinte et
+  l'annotation d'origine se liraient sans lever l'épinglage. Un client du registre, son adresse vue
+  du poste (différente de celle vue de la grappe) et sa configuration en plus : écarté pour cette
+  version, à reprendre si l'écart à ADR-047 § 4 n'est pas accepté.
 - **Revenir à un `GitRepository`** : ADR-014 de Kongruenz est accepté, et le terrain ne pousse pas
   vers un serveur Git.
 - **Ajouter `flux` à l'allowlist des moteurs** : `kubectl` suffit à poser l'épinglage et
@@ -153,11 +162,21 @@ prouver d'autre.
 - **Kongruenz, à `main`, est jugé conforme v2** sans modification ; un test le prouve en lisant le
   dépôt voisin (`make depot-kongruenz`).
 - **L.5 peut être joué** : l'exécutant admet le dépôt et épingle l'artefact du commit autorisé.
+- **Écart à ADR-047 § 4, à trancher par le PO.** ADR-047 veut que l'exécutant fasse réconcilier
+  « la révision nommée, et rien d'autre ». Le premier geste de l'épinglage OCI lève l'empreinte
+  précédente **avant** de vérifier l'origine de l'artefact : Flux peut alors appliquer, sur toutes
+  les `Kustomization` de la source, ce que l'étiquette `dev` porte à ce moment, consenti ou non. Si
+  ce n'est pas le commit autorisé, l'exécutant rend `revision_introuvable` et la source **reste sur
+  `dev`**. Deux sorties, hors de cette version : une étiquette par commit poussée par le harnais de
+  Kongruenz (l'exécutant épingle alors `spec.ref.tag` sans lever d'empreinte), ou la lecture du
+  manifeste de l'artefact dans le registre avant tout geste sur la grappe (registre
+  `docs/bmad/attente-l4b.md`, L4b-5).
 - **Limites de l'épinglage OCI, assumées par cette version** :
   - tant que la source suit l'étiquette `dev`, Flux applique ce que le harnais y pousse, sans
     consentement ; l'épinglage ne vaut qu'à partir du geste de l'exécutant ;
   - une source épinglée par empreinte ne voit plus l'étiquette suivante : le déploiement suivant lève
-    l'empreinte, ce qui rouvre cette fenêtre le temps de la réconciliation ;
+    l'empreinte et rouvre cette fenêtre, jusqu'au nouvel épinglage, ou durablement si l'artefact
+    de `dev` n'est pas le commit autorisé (écart ci-dessus) ;
   - une source sert plusieurs `Kustomization` : `applications` sert taginy et carnet, `deploiement`
     sert les zones et l'OS. Épingler pour une application déplace les autres ;
   - l'annotation de révision est déclarée par celui qui pousse ; elle n'est pas prouvée. Sans

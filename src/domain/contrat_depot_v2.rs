@@ -634,7 +634,8 @@ impl ContratDepotV2 {
             },
             racine: RACINE_DEPLOIEMENT,
             versions: FICHIER_VERSIONS,
-            format_versions: "ligne vide, commentaire # ou NOM=valeur, NOM en [A-Z][A-Z0-9_]*",
+            format_versions: "au moins une affectation ; chaque ligne vide, commentaire # ou \
+                              NOM=valeur, NOM en [A-Z][A-Z0-9_]*",
             cellules: format!("{RACINE_DEPLOIEMENT}/<substrat>/<cellule>/{FICHIER_CELLULE}"),
             substrats: Substrat::TOUS.iter().map(Substrat::nom).collect(),
             fichier_cellule: FichierCellule {
@@ -673,8 +674,9 @@ impl ContratDepotV2 {
                     genre_source: "oci",
                     ressource: "OCIRepository",
                     champ: "spec.ref.digest",
-                    preuve: "annotation org.opencontainers.image.revision de l'artefact, \
-                             status.lastAppliedOriginRevision de la Kustomization",
+                    preuve: "annotation org.opencontainers.image.revision de l'artefact, lue \
+                             après la demande traitée ; Kustomization Ready, demande traitée, \
+                             lastAppliedRevision et lastAppliedOriginRevision",
                 },
             ],
             sans_equivalent: vec![
