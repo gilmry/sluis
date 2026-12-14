@@ -110,20 +110,24 @@ impl Executeur for Grappe {
     ) -> Result<SortieProcessus, AppError> {
         let mut appels = self.appels.lock().expect("verrou");
         appels.push(arguments.to_vec());
-        let demande = appels
-            .iter()
-            .rev()
-            .find(|a| {
-                a.contains(&"annotate".to_string()) && a.contains(&"ocirepository".to_string())
-            })
-            .and_then(|a| a.last())
-            .and_then(|a| a.split_once('=').map(|(_, v)| v.to_string()))
-            .unwrap_or_default();
+        let derniere = |genre: &str| {
+            appels
+                .iter()
+                .rev()
+                .find(|a| a.contains(&"annotate".to_string()) && a.contains(&genre.to_string()))
+                .and_then(|a| a.last())
+                .and_then(|a| a.split_once('=').map(|(_, v)| v.to_string()))
+                .unwrap_or_default()
+        };
+        let demande = derniere("ocirepository");
         let a: Vec<&str> = arguments.iter().map(String::as_str).collect();
         let sortie = if a.contains(&"get") && a.contains(&"ocirepository") {
             format!("{demande}|dev@{EMPREINTE}|main@sha1:{REVISION}")
         } else if a.contains(&"get") && a.contains(&"kustomization") {
-            format!("dev@{EMPREINTE}|main@sha1:{REVISION}")
+            format!(
+                "{}|True|dev@{EMPREINTE}|main@sha1:{REVISION}",
+                derniere("kustomization")
+            )
         } else {
             String::new()
         };

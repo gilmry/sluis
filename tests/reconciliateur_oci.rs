@@ -53,6 +53,10 @@ struct Grappe {
     origine_appliquee: String,
     /// La source rend-elle la demande de réconciliation qu'on lui a posée ?
     rend_la_demande: bool,
+    /// La Kustomization rend-elle la demande qu'on lui a posée ?
+    kustomization_rend_la_demande: bool,
+    /// La condition `Ready` de la Kustomization.
+    prete: &'static str,
     /// Rang (1, 2…) du `patch` que la grappe refuse.
     patch_refuse: Option<usize>,
     appels: Arc<Mutex<Vec<Appel>>>,
@@ -66,6 +70,8 @@ impl Grappe {
             revision_appliquee: revision_artefact(),
             origine_appliquee: origine(),
             rend_la_demande: true,
+            kustomization_rend_la_demande: true,
+            prete: "True",
             patch_refuse: None,
             appels: Arc::new(Mutex::new(Vec::new())),
         }
@@ -87,14 +93,12 @@ impl Grappe {
             .collect()
     }
 
-    /// La dernière demande de réconciliation posée sur la source.
-    fn demande_source(&self) -> String {
+    /// La dernière demande de réconciliation posée sur un objet de ce genre.
+    fn demande(&self, genre: &str) -> String {
         self.arguments()
             .iter()
             .rev()
-            .find(|a| {
-                a.contains(&"annotate".to_string()) && a.contains(&"ocirepository".to_string())
-            })
+            .find(|a| a.contains(&"annotate".to_string()) && a.contains(&genre.to_string()))
             .and_then(|a| a.last())
             .and_then(|a| a.split_once('=').map(|(_, v)| v.to_string()))
             .unwrap_or_default()
@@ -117,7 +121,7 @@ impl Grappe {
         }
         if a.contains(&"get") && a.contains(&"ocirepository") {
             let demande = if self.rend_la_demande {
-                self.demande_source()
+                self.demande("ocirepository")
             } else {
                 "1700000000-ancienne".to_string()
             };
@@ -127,9 +131,17 @@ impl Grappe {
             );
         }
         if a.contains(&"get") && a.contains(&"kustomization") {
+            let demande = if self.kustomization_rend_la_demande {
+                self.demande("kustomization")
+            } else {
+                "1700000000-ancienne".to_string()
+            };
             return sortie(
                 0,
-                format!("{}|{}", self.revision_appliquee, self.origine_appliquee),
+                format!(
+                    "{demande}|{}|{}|{}",
+                    self.prete, self.revision_appliquee, self.origine_appliquee
+                ),
             );
         }
         sortie(0, String::new())
@@ -280,7 +292,7 @@ fn happy_l_artefact_du_commit_autorise_est_epingle_par_son_empreinte_puis_consta
             "kustomization",
             "application-taginy",
             "--output",
-            "jsonpath={.status.lastAppliedRevision}|{.status.lastAppliedOriginRevision}",
+            r#"jsonpath={.status.lastHandledReconcileAt}|{.status.conditions[?(@.type=="Ready")].status}|{.status.lastAppliedRevision}|{.status.lastAppliedOriginRevision}"#,
         ]),
     ];
     assert_eq!(grappe.arguments(), attendus);
@@ -437,6 +449,33 @@ fn edge_un_etat_de_source_anterieur_a_la_demande_n_est_pas_lu() {
         IssueReconciliation::RevisionIntrouvable
     );
     assert!(!grappe.patchs().iter().any(|p| epingle(p)));
+}
+
+#[test]
+fn edge_un_etat_applique_anterieur_a_la_demande_n_est_pas_un_constat() {
+    // Sur le terrain de Kongruenz, la source suit `dev` : l'artefact est
+    // souvent appliqué avant le consentement. Ce qui compte est que la
+    // Kustomization ait traité la demande de l'exécutant, et réussi.
+    let grappe = Grappe {
+        kustomization_rend_la_demande: false,
+        ..Grappe::favorable()
+    };
+    assert_eq!(reconcilier(&grappe), IssueReconciliation::Echouee);
+}
+
+#[test]
+fn edge_une_kustomization_qui_n_est_pas_prete_n_est_pas_un_constat() {
+    for prete in ["False", "Unknown", ""] {
+        let grappe = Grappe {
+            prete,
+            ..Grappe::favorable()
+        };
+        assert_eq!(
+            reconcilier(&grappe),
+            IssueReconciliation::Echouee,
+            "Ready = « {prete} »"
+        );
+    }
 }
 
 #[test]
