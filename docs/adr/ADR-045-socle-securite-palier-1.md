@@ -1,6 +1,6 @@
 # ADR-045 : Le socle sécurité commun entre au palier 1, en rôles Ansible publiés par Sluis
 
-- **Statut** : Proposé le 2026-11-16, à contresigner.
+- **Statut** : Proposé le 2026-11-16, **contresigné le 2026-12-14** par le superviseur : « oui, signe l'ADR-045 ».
 - **Décisions du superviseur du 2026-11-16**, à l'origine de cet ADR : construire une seule fois dans Sluis le socle sécurité que chaque SaaS hérite (hôte, réseau, accès, sauvegardes, journaux, supervision, correctifs, procédures), plutôt que de le refaire par SaaS ; le premier serveur de production tourne en **Docker Compose sur un VPS**, K3s viendra plus tard ; le second facteur SSH du premier jour est un **TOTP**, dans tous les cas ; les écarts constatés sur les machines réelles se suivent **hors de ce dépôt public**.
 - **Amende ADR-044** : le palier 1 (« comptes utilisateurs réels ») reçoit le socle du point 2. C'est la condition pour qu'une vraie donnée personnelle entre, avec ou sans comptes.
 - **Amende ADR-040 et ADR-044 (palier 1)** : la clé `ed25519-sk` sur YubiKey reste la cible ; au premier jour, le second facteur SSH est un TOTP (point 4).
