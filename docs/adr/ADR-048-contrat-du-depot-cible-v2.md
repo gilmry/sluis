@@ -1,6 +1,6 @@
 # ADR-048 : Le contrat du dépôt cible, version 2 : cellules Flux et approbation par fait d'audit
 
-- **Statut** : **Proposé** le 2026-12-14, à signer par le PO. Rédigé par l'agent fabricant de la
+- **Statut** : **Accepté par le PO le 2026-12-14** (« tout est accepté »), proposé le même jour. Rédigé par l'agent fabricant de la
   story L.4b, sur la décision du PO du 2026-12-14 qui en valide le principe : « une version 2 du
   contrat du dépôt cible, par un ADR qui amende ADR-034 », et « garder l'`OCIRepository` du terrain
   de Kongruenz ». L'ADR reste une proposition sur une branche locale : il n'est ni poussé ni fusionné.
