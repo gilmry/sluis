@@ -53,12 +53,16 @@ impl FauxKongruenz {
 /// Chemin du point d'émission des jetons, sur le modèle de Keycloak.
 pub const CHEMIN_JETON: &str = "/realms/kongruenz-tranche/protocol/openid-connect/token";
 
+/// Où mène toute redirection rendue par le routeur.
+pub const CHEMIN_AILLEURS: &str = "/ailleurs";
+
 /// Lance le serveur.
 pub fn lancer(routeur: Routeur) -> FauxKongruenz {
     let ecouteur = TcpListener::bind("127.0.0.1:0").expect("écoute");
     let adresse = format!("http://{}", ecouteur.local_addr().expect("adresse"));
     let recues = Arc::new(Mutex::new(Vec::new()));
     let journal = Arc::clone(&recues);
+    let ici = adresse.clone();
 
     thread::spawn(move || {
         for flux in ecouteur.incoming() {
@@ -97,8 +101,15 @@ pub fn lancer(routeur: Routeur) -> FauxKongruenz {
             journal.lock().expect("verrou").push(requete.clone());
 
             let (code, corps) = routeur(&requete);
+            // Une redirection désigne une autre route du même serveur : si
+            // le client la suivait, elle apparaîtrait dans les requêtes reçues.
+            let renvoi = if (300..400).contains(&code) {
+                format!("Location: {ici}{CHEMIN_AILLEURS}\r\n")
+            } else {
+                String::new()
+            };
             let brut = format!(
-                "HTTP/1.1 {code} X\r\nContent-Type: application/json\r\n\
+                "HTTP/1.1 {code} X\r\nContent-Type: application/json\r\n{renvoi}\
                  Content-Length: {}\r\nConnection: close\r\n\r\n{corps}",
                 corps.len()
             );

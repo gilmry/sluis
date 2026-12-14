@@ -460,3 +460,37 @@ fn security_seule_la_route_de_la_demande_valide_est_appelee() {
         ]
     );
 }
+
+#[test]
+fn security_aucune_redirection_n_est_suivie_ni_pour_le_jeton_ni_pour_kongruenz() {
+    // Un royaume qui redirigerait la demande de jeton ailleurs : le
+    // formulaire, qui porte le secret, ne doit pas repartir.
+    let royaume = lancer(Arc::new(|requete: &Requete| {
+        if requete.chemin == CHEMIN_JETON {
+            (307, String::new())
+        } else {
+            reponse_jeton(JETON)
+        }
+    }));
+    assert!(client(&royaume).lire(&demande()).is_err());
+    assert!(
+        royaume.recues().iter().all(|r| r.chemin == CHEMIN_JETON),
+        "la redirection du royaume a été suivie"
+    );
+    assert_eq!(royaume.recues().len(), 1);
+
+    // Un Kongruenz qui redirigerait la lecture : le jeton ne repart pas.
+    let kongruenz = lancer(Arc::new(|requete: &Requete| {
+        if requete.chemin == CHEMIN_JETON {
+            reponse_jeton(JETON)
+        } else {
+            (307, String::new())
+        }
+    }));
+    assert!(client(&kongruenz).lire(&demande()).is_err());
+    assert_eq!(
+        requetes_kongruenz(&kongruenz).len(),
+        1,
+        "la redirection a été suivie"
+    );
+}

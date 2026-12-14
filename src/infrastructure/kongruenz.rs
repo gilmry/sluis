@@ -357,6 +357,9 @@ fn agent() -> ureq::Agent {
         .timeout_global(Some(DELAI_APPEL))
         // Un refus porte son code dans le corps : on lit le corps des 4xx.
         .http_status_as_error(false)
+        // Aucune redirection suivie : ni le formulaire qui porte le secret,
+        // ni l'en-tête qui porte le jeton ne repartent vers une autre adresse.
+        .max_redirects(0)
         .build()
         .into()
 }

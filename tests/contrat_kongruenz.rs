@@ -19,6 +19,7 @@
 
 mod commun;
 
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -42,7 +43,10 @@ const VARIABLE: &str = "SLUIS_CONTRAT_KONGRUENZ";
 /// absente (test sauté, avec un message).
 fn contrat() -> Option<PathBuf> {
     let Some(chemin) = std::env::var_os(VARIABLE) else {
-        eprintln!(
+        // Écrit sur la sortie d'erreur elle-même, et non par `eprintln!`, que
+        // le harnais de test capture : le saut doit se voir sans --nocapture.
+        let _ = writeln!(
+            std::io::stderr(),
             "contrat de Kongruenz NON JOUÉ : {VARIABLE} absente. Posez-la sur le dossier \
              docs/contrat du dépôt Kongruenz, ou jouez `make contrat-kongruenz`."
         );

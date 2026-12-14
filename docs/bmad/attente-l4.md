@@ -43,7 +43,9 @@ contrat de chaque côté prouve qu'ils s'accordent.
   `valide-deploiement-constater-*`, et rejoue l'exécutant contre un faux Kongruenz qui sert les
   exemples. La version lue est épinglée à un seul endroit, `VERSION_CONTRAT_KONGRUENZ` (0.4.0),
   dans `src/domain/deploiement_consenti.rs`. **Sans la variable, le test est sauté** avec un
-  message (« NON JOUÉ »), et `cargo test` l'affiche « ok » : `make ci` ne le joue donc pas.
+  message (« NON JOUÉ », écrit sur la sortie d'erreur hors de la capture du harnais, visible
+  sans `--nocapture`), et `cargo test` l'affiche « ok » : `make ci` sans la variable ne le joue
+  donc pas.
   La cible `make contrat-kongruenz` l'exige et échoue si la variable manque. Aucun chemin
   personnel n'est écrit dans le dépôt.
 - **Option 2** : copier les schémas et exemples dans Sluis avec leur empreinte, et faire échouer
@@ -134,6 +136,11 @@ Le chemin heureux dérive en mémoire la vérification cohérente
 - **Option 2** : ajouter `flux` à l'allowlist (`flux reconcile kustomization --with-source`), ou
   viser un `OCIRepository` dont l'étiquette est la révision (qui pousse alors l'artefact ?).
 
+Côté Sluis, ADR-029 nomme déjà un `GitRepository` et laisse ouvert « comment la passerelle désigne
+la référence à Flux (champ `spec.ref` du `GitRepository`, ou fichier du dépôt de déploiement) » :
+l'option 1 prend `spec.ref.commit`, sans trancher ce point ouvert d'ADR-029. Les appels `kubectl`
+n'ont pas de délai propre (`Executeur` n'en porte pas) : seul le constat est borné.
+
 **Non prouvé** : la forme exacte des révisions lues, l'effet de l'épinglage sur une source réelle,
 le délai. Tout cela est l'objet de L.5.
 
@@ -151,7 +158,22 @@ silencieuse ».
   `autorisee`, pour une relance après réparation. Moins de demandes à redéposer, mais une demande
   consentie peut rester ouverte sans trace de l'essai.
 
-## L4-9 — L'identifiant du message de compte rendu · [à confirmer]
+## L4-9 — La source reste épinglée après un échec · [à confirmer]
+
+**Contexte.** ADR-047, point ouvert : « un fait d'échec, jamais une nouvelle tentative
+silencieuse ». Quand la `Kustomization` n'applique pas la révision dans le délai, l'exécutant rend
+`reconciliation_echouee`, mais le `GitRepository` reste épinglé sur ce commit : Flux continue
+d'essayer de lui-même, alors que l'audit dit `echouee`.
+
+- **Option 1 (appliquée)** : laisser l'épinglage. L'état de la grappe peut donc diverger de
+  l'audit : une application « échouée » peut finir appliquée plus tard, sans constat.
+- **Option 2** : rétablir la référence lue avant l'épinglage (lue puis rendue par un second
+  `patch`), puis demander une réconciliation. Plus fidèle à l'audit, mais un retour arrière est
+  lui-même une mutation, qui peut échouer et qu'il faudrait constater.
+
+À prouver en L.5, quelle que soit l'option.
+
+## L4-10 — L'identifiant du message de compte rendu · [à confirmer]
 
 - **Option 1 (appliquée)** : un UUID de version 8 tiré d'un SHA-256 du préfixe
   `sluis-executant/compte-rendu/v1`, du type, de la demande et du contenu fermé (révision et
@@ -162,14 +184,14 @@ silencieuse ».
 - **Option 2** : un UUID de version 7 tiré à chaque envoi, gardé dans un fichier local pour être
   rejoué. Il faudrait un état persistant chez l'exécutant.
 
-## L4-10 — Codes de sortie de `sluis executer-demande` · [à confirmer]
+## L4-11 — Codes de sortie de `sluis executer-demande` · [à confirmer]
 
 - **Option 1 (appliquée)** : 0 si la demande est appliquée ou s'il n'y a rien à faire, 2 si un
   échec est constaté et accepté par Kongruenz, 1 sur erreur (rien n'a été rendu). La sortie
   standard dit l'issue en une ligne, sans secret ni jeton.
 - **Option 2** : 0 dès que Kongruenz a accusé un compte rendu, quel qu'il soit.
 
-## L4-11 — Ce que L.4 ne fait pas
+## L4-12 — Ce que L.4 ne fait pas
 
 **Constat, sans arrêt.**
 
@@ -181,9 +203,10 @@ silencieuse ».
 - `point_irreversible` est rendu si le réconciliateur le dit, mais l'adaptateur actuel ne le dit
   jamais : la détection d'un point irréversible (migration de schéma, par exemple) est à définir.
 - **Mutants** : Sluis n'a pas de catalogue de mutants déclarés (`tests/mutants/catalogue.toml`)
-  ni de gate `mutants`. Aucun mutant n'est déclaré par cette story. Les doubles comptent leurs
-  appels, ce qui fait échouer les tests si un refus avant d'agir appelait le réconciliateur ou si
-  la cible demandée remplaçait la cible signée.
+  ni de gate `mutants`. Aucun mutant n'est déclaré par cette story. Trois mutations jouées à la
+  main, non commitées, sont tuées : la cible demandée rendue à la place de la signée (1 test
+  rouge), la comparaison du hachage d'autorisation retirée (3 tests rouges), les redirections
+  suivies par le client (1 test rouge). À déclarer quand Sluis aura un catalogue.
 - Pas d'outil MCP : rien de l'exécutant n'est exposé au client MCP (ADR-047 § 5).
 - Pas de composition Docker de l'exécutant Sluis Lite (`docker-compose.executant.yml` reste celui
   de Sluis complet).
