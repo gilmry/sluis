@@ -180,10 +180,42 @@ RUN set -eu; mkdir -p /sortie; cd /tmp \
  && grep -aq "OpenSSL ${neuf%%-*} " "/sortie/$lib/libcrypto.so.3" \
  && echo "libssl3 : socle $socle remplacé par $neuf"
 
+# ── glibc : même principe que l'étage `openssl` ─────────────────────────────
+# La distroless suit les correctifs de Debian avec retard (CVE-2026-136270,
+# libc6 2.36-9+deb12u14 → u15). On remplace exactement les fichiers que la
+# distroless déclare pour libc6 (son md5sums), par ceux du `.deb` Debian, et
+# son entrée de statut ; on vérifie chaque empreinte contre le `.deb`.
+# L'étage se retire seul quand la distroless est à jour.
+FROM debian:bookworm-slim AS glibc
+COPY --from=gcr.io/distroless/cc-debian12:nonroot /var/lib/dpkg/status.d/libc6 /socle/libc6
+COPY --from=gcr.io/distroless/cc-debian12:nonroot /var/lib/dpkg/status.d/libc6.md5sums /socle/libc6.md5sums
+RUN set -eu; mkdir -p /sortie; cd /tmp \
+ && apt-get update && apt-get download libc6 && rm -rf /var/lib/apt/lists/* \
+ && deb="$(ls libc6_*.deb)" \
+ && neuf="$(dpkg-deb -f "$deb" Version)" \
+ && socle="$(sed -n 's/^Version: //p' /socle/libc6)" \
+ && if dpkg --compare-versions "$neuf" le "$socle"; then \
+      echo "libc6 : socle $socle à jour (Debian $neuf), rien à remplacer"; exit 0; \
+    fi \
+ && dpkg-deb -x "$deb" x && dpkg-deb -e "$deb" ctl \
+ && awk '{print $2}' /socle/libc6.md5sums | while read -r f; do \
+      test -f "x/$f" || { echo "libc6 $neuf : $f absent du paquet"; exit 1; }; \
+      install -D -m "$(stat -c %a "x/$f")" "x/$f" "/sortie/$f"; \
+    done \
+ && mkdir -p /sortie/var/lib/dpkg/status.d \
+ && dpkg-deb -f "$deb" > /sortie/var/lib/dpkg/status.d/libc6 \
+ && awk 'NR==FNR{garde[$2]=1; next} ($2 in garde)' /socle/libc6.md5sums ctl/md5sums \
+      > /sortie/var/lib/dpkg/status.d/libc6.md5sums \
+ && (cd /sortie && md5sum -c --quiet var/lib/dpkg/status.d/libc6.md5sums) \
+ && test "$(wc -l < /sortie/var/lib/dpkg/status.d/libc6.md5sums)" = "$(wc -l < /socle/libc6.md5sums)" \
+ && echo "libc6 : socle $socle remplacé par $neuf"
+
 # ── Socle commun aux deux Sluis ────────────────────────────────────────────
 FROM gcr.io/distroless/cc-debian12:nonroot AS socle
 # Vide quand la distroless est à jour ; voir l'étage `openssl`.
 COPY --from=openssl /sortie/ /
+# Vide quand la distroless est à jour ; voir l'étage `glibc`.
+COPY --from=glibc /sortie/ /
 WORKDIR /app
 COPY --from=constructeur /src/target/release/sluis-server /usr/local/bin/sluis-server
 COPY --from=constructeur /src/target/release/sluis-mcp /usr/local/bin/sluis-mcp
