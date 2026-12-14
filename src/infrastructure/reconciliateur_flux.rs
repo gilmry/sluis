@@ -1,4 +1,5 @@
-//! Réconciliation par Flux de la seule révision nommée (ADR-047 § 4).
+//! Réconciliation par Flux de la seule révision nommée (ADR-047 § 4 ;
+//! ADR-048, point 6).
 //!
 //! **Par `kubectl`, pas par la CLI `flux`.** `kubectl` est déjà dans
 //! l'allowlist des moteurs (`process::EXECUTABLES_AUTORISES`) ; `flux` n'y
@@ -6,23 +7,37 @@
 //! `flux reconcile` se dit avec `kubectl` : poser l'annotation
 //! `reconcile.fluxcd.io/requestedAt`, que les contrôleurs de Flux surveillent.
 //!
-//! Trois gestes, sur les seuls objets configurés pour l'application :
+//! Le genre de la source est **déclaré** dans la configuration
+//! (`genre_source`), jamais deviné. Sur les seuls objets configurés pour
+//! l'application :
 //!
-//! 1. **épingler** le `GitRepository` sur le commit autorisé
-//!    (`spec.ref.commit`), et sur rien d'autre ;
-//! 2. **demander** la réconciliation de la source puis de la `Kustomization` ;
-//! 3. **constater**, dans un délai borné, que la `Kustomization` a appliqué
-//!    exactement ce commit (`status.lastAppliedRevision`, de la forme
-//!    `<référence>@sha1:<commit>` ou `sha1:<commit>` en Flux 2).
+//! - **`git`** (L.4) : épingler le `GitRepository` sur le commit autorisé
+//!   (`spec.ref.commit`), demander la réconciliation de la source puis de la
+//!   `Kustomization`, constater dans un délai borné que
+//!   `status.lastAppliedRevision` est ce commit (`<référence>@sha1:<commit>`
+//!   ou `sha1:<commit>`).
+//! - **`oci`** (L.4b) : lever un épinglage précédent (`spec.ref.digest`
+//!   retiré, la source revient à l'étiquette que déclare le dépôt), demander
+//!   la réconciliation, attendre que la source ait **traité cette demande**
+//!   (`status.lastHandledReconcileAt`), n'épingler l'empreinte de l'artefact
+//!   (`spec.ref.digest`) que si son origine (`org.opencontainers.image.revision`,
+//!   écrite par `flux push artifact --revision`) est le commit autorisé, puis
+//!   constater que la `Kustomization` a appliqué cette empreinte et cette
+//!   origine (`lastAppliedRevision`, `lastAppliedOriginRevision`). Rien
+//!   n'est poussé dans un registre : la publication reste au harnais de
+//!   Kongruenz.
+//!
+//! Le délai borne l'ensemble : en `oci`, les lectures de la source et de la
+//! `Kustomization` se partagent le même nombre de lectures.
 //!
 //! `kubectl` est lancé dans un environnement **vidé** : `PATH` fixe et
 //! `KUBECONFIG`, rien d'autre. Le kubeconfig est un chemin lu par `kubectl`
 //! seul ; Sluis n'en lit ni n'en affiche le contenu (ADR-047 § 5).
 //!
-//! **Non prouvé contre une grappe** : c'est l'objet de la story L.5. Le
-//! terrain de Kongruenz sert ses applications par un `OCIRepository` poussé
-//! par `flux push artifact` (ADR-014 de Kongruenz), que cet adaptateur ne
-//! sait pas épingler : voir le registre `docs/bmad/attente-l4.md`.
+//! **Non prouvé contre une grappe** : c'est l'objet de la story L.5. Les
+//! formes des révisions viennent de la documentation embarquée de Flux
+//! v2.10.2 (`domain::source_flux`) ; registres `docs/bmad/attente-l4.md` et
+//! `docs/bmad/attente-l4b.md`.
 
 use std::collections::BTreeMap;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -160,15 +175,6 @@ impl<E: Executeur> ReconciliateurFlux<E> {
     }
 }
 
-/// Vrai si la révision lue chez Flux est exactement `commit` : seule, ou
-/// précédée de `sha1:` (et d'une référence `…@`).
-fn est_la_revision(lue: &str, commit: &str) -> bool {
-    lue == commit
-        || lue
-            .strip_suffix(commit)
-            .is_some_and(|avant| avant == "sha1:" || avant.ends_with("@sha1:"))
-}
-
 impl<E: Executeur> Reconciliateur for ReconciliateurFlux<E> {
     fn reconcilier(&self, cible: &CibleDeploiement) -> Result<IssueReconciliation, AppError> {
         let objets =
@@ -236,12 +242,12 @@ impl<E: Executeur> ReconciliateurFlux<E> {
                 &objets.kustomization,
                 ".status.lastAppliedRevision",
             )?;
-            if est_la_revision(&appliquee, commit) {
+            if est_le_commit(&appliquee, &cible.revision) {
                 return Ok(IssueReconciliation::Appliquee);
             }
             let source =
                 self.lire_etat("gitrepository", &objets.source, ".status.artifact.revision")?;
-            source_a_la_revision |= est_la_revision(&source, commit);
+            source_a_la_revision |= est_le_commit(&source, &cible.revision);
         }
         Ok(if source_a_la_revision {
             IssueReconciliation::Echouee

@@ -96,7 +96,8 @@ chemin = "sluis-audit.jsonl"
 # Aucun secret ici : le secret du client Keycloak vient de
 # SLUIS_EXECUTANT_SECRET_FICHIER (chemin d'un fichier) ou de
 # SLUIS_EXECUTANT_SECRET, jamais d'un argument. Le kubeconfig est un chemin,
-# transmis à kubectl seul. Registre des choix : docs/bmad/attente-l4.md.
+# transmis à kubectl seul. Registres des choix : docs/bmad/attente-l4.md et
+# docs/bmad/attente-l4b.md.
 # [executant]
 # substrat = "poste-k3d"              # le seul substrat que cet exécutant sert
 # kongruenz = "http://127.0.0.1:8080"
@@ -109,5 +110,7 @@ chemin = "sluis-audit.jsonl"
 #
 # [executant.applications.taginy]      # une entrée par application servie
 # depot = "/depots/taginy"             # copie locale, à la révision autorisée
-# source = "taginy"                    # GitRepository de Flux
+# genre_source = "oci"                 # requis : "git" (GitRepository) ou "oci"
+#                                      # (OCIRepository), jamais deviné (ADR-048)
+# source = "applications"              # nom de la source Flux de ce genre
 # kustomization = "application-taginy" # Kustomization de Flux

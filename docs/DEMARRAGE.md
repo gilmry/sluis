@@ -325,13 +325,22 @@ soumis.
 Ce que Sluis lit dans un dépôt cible (arborescence `infrastructure/`, clés de
 `charge.yaml` et des profils, sous-ensemble YAML, règles des `.tf`, workflow de
 Tier 1, places réservées) est publié en JSON dans
-`contrat/depot-cible.v1.json` (ADR-034). Ce fichier est **produit par le
-code**, jamais écrit à la main :
+`contrat/depot-cible.v1.json` (ADR-034). La version 2 (ADR-048, proposé), qui
+reconnaît un dépôt rangé en cellules Flux sous `deploiement/` et l'approbation
+par le fait d'audit de Kongruenz, est publiée à côté, dans
+`contrat/depot-cible.v2.json` ; la v1 ne change pas. Ces fichiers sont
+**produits par le code**, jamais écrits à la main :
 
 ```bash
-make contrat CARGO=~/bin/kcargo     # régénère le fichier
-sluis contract                      # l'imprime depuis le binaire
+make contrat CARGO=~/bin/kcargo     # régénère les deux fichiers
+sluis contract                      # imprime la v1 depuis le binaire
+sluis contract 2                    # imprime la v2
 ```
+
+Le juge choisit la version sur la structure du dépôt : un dépôt sans
+`deploiement/` est jugé v1 comme avant, un dépôt qui porte `deploiement/` sans
+workflow de Tier 1 est jugé v2, un dépôt qui porte les deux est refusé. Le
+verdict dit la version appliquée (`version_contrat`).
 
 `tests/contrat_depot.rs` échoue si le fichier dérive du code, ou si un lecteur
 exige une clé que le schéma n'annonce pas (et l'inverse). Une skill Foyer lit
@@ -495,7 +504,7 @@ l'étiquette, et le superviseur en signe une nouvelle.
 Les tests (`make test-tireur`, en conteneur) rejouent les quatre classes de la
 story 13.2, dont le témoin d'environnement du garde-fou 6.
 
-## Sluis Lite : l'exécutant d'une demande consentie (ADR-047, story L.4)
+## Sluis Lite : l'exécutant d'une demande consentie (ADR-047, stories L.4 et L.4b)
 
 Sur le poste, sans port ouvert : un agent dépose chez Kongruenz une demande de déploiement, un
 humain nommé y consent avec son jeton, puis **l'exécutant** applique la seule révision signée.
@@ -514,9 +523,15 @@ SLUIS_EXECUTANT_SECRET_FICHIER=/chemin/du/secret-du-client \
 - Sortie : 0 appliquée ou rien à faire, 2 échec constaté, 1 erreur (rien n'a été rendu).
 - Le test de contrat avec Kongruenz se joue avec le dépôt voisin :
   `make contrat-kongruenz SLUIS_CONTRAT_KONGRUENZ=<kongruenz>/docs/contrat`.
-- Les choix non tranchés sont dans `docs/bmad/attente-l4.md`. **Pas encore prouvé contre une
-  grappe** (story L.5), et le contrat v1 du dépôt cible refuse encore les dépôts au format
-  `deploiement/` (ADR-047, précision 5).
+- Chaque application déclare le genre de sa source Flux, `genre_source = "git"` ou `"oci"`,
+  sans défaut. En `oci` (le terrain de Kongruenz, ADR-014 de Kongruenz), l'exécutant épingle
+  l'empreinte de l'artefact dont l'origine est le commit autorisé ; il ne pousse rien, la
+  publication de l'artefact reste au harnais de Kongruenz.
+- Un dépôt rangé sous `deploiement/` est jugé selon le contrat v2 (ADR-048, proposé). La preuve
+  que Kongruenz y est conforme se joue avec le dépôt voisin :
+  `make depot-kongruenz SLUIS_DEPOT_KONGRUENZ=<kongruenz>`.
+- Les choix non tranchés sont dans `docs/bmad/attente-l4.md` et `docs/bmad/attente-l4b.md`.
+  **Pas encore prouvé contre une grappe** (story L.5).
 
 ## Ce que ce déploiement ne fait pas encore
 

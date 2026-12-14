@@ -104,7 +104,8 @@ et de leur dépôt est à fixer. L'exécutant ne lance pas `git` (`depot_git.rs`
   le dépôt configure ; ou il juge l'artefact que Flux a récupéré plutôt qu'une copie locale.
 
 **Préalable à L.5** : le contrat v2 du dépôt cible (ADR-034, point 8 ; ADR-047, précision 5).
-Sans lui, L.5 ne peut prouver qu'un `ConstaterEchec depot_non_conforme`.
+Sans lui, L.5 ne peut prouver qu'un `ConstaterEchec depot_non_conforme`. **Suite** : L.4b écrit la
+v2 (ADR-048, proposé) ; Kongruenz à `main` y est conforme (`docs/bmad/attente-l4b.md`).
 
 ## L4-6 — Deux exemples du contrat de Kongruenz ne décrivent pas la même chaîne · [à confirmer]
 
@@ -142,7 +143,8 @@ l'option 1 prend `spec.ref.commit`, sans trancher ce point ouvert d'ADR-029. Les
 n'ont pas de délai propre (`Executeur` n'en porte pas) : seul le constat est borné.
 
 **Non prouvé** : la forme exacte des révisions lues, l'effet de l'épinglage sur une source réelle,
-le délai. Tout cela est l'objet de L.5.
+le délai. Tout cela est l'objet de L.5. **Suite** : L.4b ajoute le genre `oci` (épinglage par
+empreinte), sur décision du PO du 2026-12-14 (`docs/bmad/attente-l4b.md`, L4b-5).
 
 ## L4-8 — Une panne d'un port vaut le motif de son étape · [à confirmer]
 

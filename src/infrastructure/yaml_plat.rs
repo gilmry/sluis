@@ -14,6 +14,11 @@
 
 use std::collections::BTreeMap;
 
+// Les deux aides de lecture sont celles du lecteur de manifestes du domaine
+// (`domain::manifestes`) : un seul endroit dit ce qu'est un commentaire et une
+// valeur entre guillemets.
+use crate::domain::manifestes::{denuder, retirer_commentaire};
+
 /// Aplatit un YAML en chemins pointés, par exemple `global.tls.enabled`.
 ///
 /// Rend une erreur lisible plutôt qu'un résultat partiel silencieux : un profil
@@ -76,42 +81,4 @@ pub fn aplatir(contenu: &str) -> Result<BTreeMap<String, String>, String> {
         }
     }
     Ok(plat)
-}
-
-/// Retire un commentaire de fin de ligne, sans casser une valeur entre guillemets.
-fn retirer_commentaire(ligne: &str) -> &str {
-    let mut dans_guillemets = false;
-    let mut quote = '"';
-    for (index, caractere) in ligne.char_indices() {
-        match caractere {
-            '"' | '\'' if !dans_guillemets => {
-                dans_guillemets = true;
-                quote = caractere;
-            }
-            c if dans_guillemets && c == quote => dans_guillemets = false,
-            // Un `#` collé à du texte ne commence pas un commentaire : la
-            // condition est portée par la garde, pour que le cas « # au milieu
-            // d'un mot » reste visiblement un non-cas.
-            '#' if !dans_guillemets
-                && (index == 0 || ligne[..index].ends_with(char::is_whitespace)) =>
-            {
-                return &ligne[..index];
-            }
-            _ => {}
-        }
-    }
-    ligne
-}
-
-/// Retire les guillemets encadrants d'une valeur scalaire.
-fn denuder(valeur: &str) -> &str {
-    let bytes = valeur.as_bytes();
-    if valeur.len() >= 2
-        && ((bytes[0] == b'"' && bytes[valeur.len() - 1] == b'"')
-            || (bytes[0] == b'\'' && bytes[valeur.len() - 1] == b'\''))
-    {
-        &valeur[1..valeur.len() - 1]
-    } else {
-        valeur
-    }
 }

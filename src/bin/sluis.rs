@@ -149,7 +149,8 @@ fn executer_demande_ou_erreur(arguments: &[String]) -> Result<ExitCode, sluis::d
 }
 
 /// Imprime le schéma du contrat du dépôt cible. C'est cette sortie, et elle
-/// seule, qui produit `contrat/depot-cible.v1.json` (`make contrat`).
+/// seule, qui produit `contrat/depot-cible.v1.json` et `.v2.json`
+/// (`make contrat`).
 /// `sluis contract` rend la v1, `sluis contract 2` la v2 (ADR-048) ; toute
 /// autre version est refusée.
 fn contrat(version: Option<&str>) -> Result<(), sluis::domain::AppError> {

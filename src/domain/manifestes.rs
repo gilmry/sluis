@@ -282,6 +282,11 @@ mod tests {
         assert_eq!(document.valeur("spec.path"), Some("./vrai"));
         assert_eq!(document.valeur("spec.dependsOn.path"), None);
         assert_eq!(
+            document.liste("spec.dependsOn"),
+            None,
+            "un élément-correspondance n'est pas un scalaire"
+        );
+        assert_eq!(
             document.racines().iter().cloned().collect::<Vec<_>>(),
             vec!["resources".to_string(), "spec".to_string()]
         );
