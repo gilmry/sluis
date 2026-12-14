@@ -65,6 +65,7 @@ ceux qui sont amendés le disent dans leur ligne.
 | [ADR-046](ADR-046-alignement-k3d-k3s.md) | Une seule pile, deux substrats : k3d sur le poste à la version épinglée de la production, K3s chez OVHcloud ; ce qui ne converge pas sur le poste ne part pas | non | proposée et **acceptée le 2026-11-29** |
 | [ADR-047](ADR-047-sluis-lite.md) | Sluis Lite : `sluis-mcp` en stdio sur le poste demande, Kongruenz consent par un acte signé et chaîné, un exécutant sans modèle fait appliquer par Flux ; aucun port ouvert, aucun compte tiers · contresigné le 2026-12-12 |
 | [ADR-048](ADR-048-contrat-du-depot-cible-v2.md) | Contrat du dépôt cible, version 2 : cellules Flux et Kustomize sous `deploiement/`, approbation par le fait d'audit `deploiement.demande.Autorisee` à la place du workflow de Tier 1, épinglage de l'`OCIRepository` sur l'artefact du commit autorisé · amende ADR-034 (la v1 reste inchangée) | **oui**, une fois signé | proposé et **accepté le 2026-12-14** |
+| [ADR-049](ADR-049-paliers-de-substrat.md) | Paliers de substrat : poste k3d, VPS k3d, VPS K3s à la demande, Kubernetes managé zones regroupées, palier RGPD, éclatement des zones, puis Keycloak et OpenBao de plateforme · amende ADR-029, ADR-044, ADR-046 | non | proposée le 2026-12-14, **contresignée le 2026-12-14** |
 
 Tout point marqué irréversible exige une validation humaine explicite
 avant d'être mis en œuvre. ADR-007 est le seul du lot qui assouplit un
