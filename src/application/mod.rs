@@ -6,6 +6,7 @@
 //! n'expose qu'`append` et rend donc l'altération inexprimable.
 
 pub mod campagne;
+pub mod executant;
 pub mod mise_en_ligne;
 pub mod ouverture_derogation;
 pub mod ports;
