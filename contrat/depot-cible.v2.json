@@ -1,0 +1,113 @@
+{
+  "version": 2,
+  "discriminant": {
+    "workflow_tier1": ".github/workflows/tier1-apply.yml",
+    "racine_deploiement": "deploiement",
+    "decision": [
+      "workflow présent, deploiement/ absent : v1",
+      "workflow absent, deploiement/ absent : v1",
+      "workflow absent, deploiement/ présent : v2",
+      "workflow présent, deploiement/ présent : refusé (écart version)"
+    ]
+  },
+  "racine": "deploiement",
+  "versions": "deploiement/versions.env",
+  "format_versions": "au moins une affectation ; chaque ligne vide, commentaire # ou NOM=valeur, NOM en [A-Z][A-Z0-9_]*",
+  "cellules": "deploiement/<substrat>/<cellule>/kustomization.yaml",
+  "substrats": [
+    "poste-k3d",
+    "vps-k3d",
+    "vps-k3s",
+    "grappe-k3s",
+    "zones-eclatees",
+    "federation"
+  ],
+  "fichier_cellule": {
+    "fichier": "kustomization.yaml",
+    "api_version": "kustomize.config.k8s.io/v1beta1",
+    "kind": "Kustomization",
+    "cles": [
+      "apiVersion",
+      "kind",
+      "resources"
+    ],
+    "ressources": "fichiers de la cellule : ni URL, ni chemin absolu, ni .."
+  },
+  "genres_admis": [
+    {
+      "api_version": "source.toolkit.fluxcd.io/v1",
+      "kind": "GitRepository"
+    },
+    {
+      "api_version": "source.toolkit.fluxcd.io/v1",
+      "kind": "OCIRepository"
+    },
+    {
+      "api_version": "source.toolkit.fluxcd.io/v1",
+      "kind": "HelmRepository"
+    },
+    {
+      "api_version": "kustomize.toolkit.fluxcd.io/v1",
+      "kind": "Kustomization"
+    }
+  ],
+  "sources_appliquees": [
+    "GitRepository",
+    "OCIRepository"
+  ],
+  "chemins": "spec.path relatif à deploiement/, sans / en tête ni .. ; absent de l'arbre : remarque, l'artefact peut le compléter",
+  "yaml": {
+    "admis": [
+      "clés imbriquées par indentation d'espaces",
+      "valeurs scalaires, nues ou entre guillemets simples ou doubles",
+      "commentaires introduits par # précédé d'un blanc",
+      "documents multiples séparés par ---",
+      "listes de scalaires en bloc (- valeur)",
+      "collections en ligne vides ([] et {})"
+    ],
+    "hors_sous_ensemble": [
+      "indentation par tabulation (refusée)",
+      "ancres, alias et étiquettes YAML (refusés)",
+      "collections en ligne non vides (refusées)",
+      "éléments de liste qui sont des correspondances (sautés en entier)",
+      "blocs littéraux | et > (sautés)"
+    ]
+  },
+  "approbation": {
+    "fait": "deploiement.demande.Autorisee",
+    "contrat": "kongruenz 0.4.0",
+    "verifie_par": "l'exécutant : signature, chaînage, rejeu, substrat",
+    "remplace": ".github/workflows/tier1-apply.yml",
+    "groupes_refuses": [
+      "image.toolkit.fluxcd.io"
+    ]
+  },
+  "epinglage": [
+    {
+      "genre_source": "git",
+      "ressource": "GitRepository",
+      "champ": "spec.ref.commit",
+      "preuve": "status.lastAppliedRevision de la Kustomization"
+    },
+    {
+      "genre_source": "oci",
+      "ressource": "OCIRepository",
+      "champ": "spec.ref.digest",
+      "preuve": "annotation org.opencontainers.image.revision de l'artefact, lue après la demande traitée ; Kustomization Ready, demande traitée, lastAppliedRevision et lastAppliedOriginRevision"
+    }
+  ],
+  "sans_equivalent": [
+    "infrastructure/_shared/charge.yaml (mesure de charge, hors Sluis Lite)",
+    "check-runs des gates (lus chez GitHub, hors Sluis Lite)"
+  ],
+  "regles": [
+    "version",
+    "versions",
+    "cellules",
+    "ressources",
+    "manifestes",
+    "sources",
+    "chemins",
+    "approbation"
+  ]
+}

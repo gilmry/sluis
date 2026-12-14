@@ -186,7 +186,7 @@ impl Outil for OutilProfils {
 #[serde(deny_unknown_fields)]
 pub struct ArgumentsVerifierDepot {
     /// Racine du dépôt cible (celle qui contient `infrastructure/` et
-    /// `.github/`).
+    /// `.github/` en v1, `deploiement/` en v2).
     pub racine: String,
 }
 
@@ -212,7 +212,8 @@ impl ContratOutil for OutilVerifierDepot {
     }
     fn description(&self) -> &'static str {
         "Rend le verdict de conformité d'un dépôt cible au contrat de Sluis \
-         (contrat/depot-cible.v1.json) : conforme, écarts bloquants, remarques. \
+         (contrat/depot-cible.v1.json, ou v2 pour un dépôt rangé sous deploiement/) : \
+         version appliquée, conforme, écarts bloquants, remarques. \
          Les règles sont celles que Sluis applique à l'exécution. Ne modifie rien."
     }
     fn schema(&self) -> serde_json::Value {

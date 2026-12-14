@@ -87,7 +87,11 @@ pub struct SectionExecutant {
 pub struct SectionApplicationExecutant {
     /// Copie locale du dépôt cible, jugée à la révision autorisée.
     pub depot: String,
-    /// Nom du `GitRepository` de Flux.
+    /// Genre de la source Flux, `git` ou `oci` (ADR-048, point 6). Requis :
+    /// il n'est jamais deviné.
+    pub genre_source: String,
+    /// Nom de la source Flux : `GitRepository` ou `OCIRepository`, selon
+    /// `genre_source`.
     pub source: String,
     /// Nom de la `Kustomization` de Flux.
     pub kustomization: String,

@@ -12,11 +12,16 @@ use std::path::Path;
 
 use crate::application::ports::{DepotCharge, DepotInventaire, LecteurModule};
 use crate::domain::contrat_depot::{RACINE_INFRASTRUCTURE, WORKFLOW_TIER1};
+use crate::domain::contrat_depot_v2::verdict_ambigu;
 use crate::domain::module_tofu::{
     EXTENSIONS_JSON_REFUSEES, EXTENSIONS_PROGRAMME, MODULES_PARTAGES,
 };
 use crate::domain::section_empreinte::{verifier_section, GABARIT_TIER1};
-use crate::domain::{verifier_module, AppError, Construction, Ecart, ValeurSure, VerdictDepot};
+use crate::domain::{
+    discriminer, juger_depot_v2, verifier_module, AppError, Construction, Ecart, ValeurSure,
+    VerdictDepot, VersionJugee,
+};
+use crate::infrastructure::arbre_depot::ArbreFs;
 use crate::infrastructure::fs_charge::FsCharge;
 use crate::infrastructure::fs_inventaire::FsInventaire;
 use crate::infrastructure::fs_module_tofu::FsModuleTofu;
@@ -31,6 +36,12 @@ const TAILLE_MAXIMALE_WORKFLOW: u64 = 1024 * 1024;
 
 /// Établit le verdict du dépôt dont `racine` est la racine.
 ///
+/// **Aiguille entre les versions du contrat** (ADR-048, point 2) : le
+/// discriminant du domaine lit la structure du dépôt ; un dépôt sans
+/// `deploiement/` est jugé v1 exactement comme avant, un dépôt qui porte
+/// `deploiement/` sans workflow de Tier 1 est jugé v2, un dépôt qui porte les
+/// deux est refusé.
+///
 /// Rend une erreur seulement si la racine elle-même est illisible ; tout le
 /// reste est un écart du verdict.
 ///
@@ -42,6 +53,17 @@ pub fn verifier_depot(
     fournisseurs_autorises: &[String],
 ) -> Result<VerdictDepot, AppError> {
     let racine = FsInventaire::canoniser_racine(racine)?;
+    let arbre = ArbreFs::new(racine.clone());
+    match discriminer(&arbre) {
+        VersionJugee::V1 => Ok(verifier_depot_v1(&racine, fournisseurs_autorises)),
+        VersionJugee::V2 => Ok(juger_depot_v2(&arbre)),
+        VersionJugee::Ambigu => Ok(verdict_ambigu()),
+    }
+}
+
+/// Le juge v1 (ADR-034), inchangé.
+fn verifier_depot_v1(racine: &Path, fournisseurs_autorises: &[String]) -> VerdictDepot {
+    let racine = racine.to_path_buf();
     let mut ecarts = Vec::new();
     let mut remarques = Vec::new();
 
@@ -54,7 +76,7 @@ pub fn verifier_depot(
             chemin: format!("{RACINE_INFRASTRUCTURE}/"),
             detail: "dossier absent".to_string(),
         });
-        return Ok(VerdictDepot::new(ecarts, remarques));
+        return VerdictDepot::new(ecarts, remarques);
     }
     let infra = infrastructure.to_string_lossy().to_string();
 
@@ -98,7 +120,7 @@ pub fn verifier_depot(
         &mut remarques,
     );
 
-    Ok(VerdictDepot::new(ecarts, remarques))
+    VerdictDepot::new(ecarts, remarques)
 }
 
 /// Juge chaque module racine avec le lecteur et le juge d'exécution.

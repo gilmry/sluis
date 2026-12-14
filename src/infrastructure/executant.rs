@@ -16,7 +16,9 @@ use std::time::Duration;
 
 use crate::application::executant::{Executant, Issue};
 use crate::configuration::SectionExecutant;
-use crate::domain::{AppError, Application, IdentifiantDemande, Redacted, Substrat, ValeurSure};
+use crate::domain::{
+    AppError, Application, GenreSource, IdentifiantDemande, Redacted, Substrat, ValeurSure,
+};
 use crate::infrastructure::depot_cible::DepotCibleLocal;
 use crate::infrastructure::kongruenz::{ClientKongruenz, JetonClientCredentials};
 use crate::infrastructure::process::ExecuteurSysteme;
@@ -85,6 +87,14 @@ fn applications(
                 (
                     PathBuf::from(&application.depot),
                     ObjetsFlux {
+                        genre: GenreSource::depuis_nom(&application.genre_source).map_err(
+                            |_| AppError::Configuration {
+                                detail: format!(
+                                    "[executant.applications.{nom}] : `genre_source` vaut \
+                                     `git` ou `oci`"
+                                ),
+                            },
+                        )?,
                         source: ValeurSure::new(application.source.clone())?,
                         kustomization: ValeurSure::new(application.kustomization.clone())?,
                     },

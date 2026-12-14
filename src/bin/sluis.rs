@@ -20,7 +20,7 @@ fn main() -> ExitCode {
         "doctor" => doctor(),
         "inventory" => inventaire(arguments.get(1).map(String::as_str)),
         "profiles" => profils(arguments.get(1).map(String::as_str)),
-        "contract" => contrat(),
+        "contract" => contrat(arguments.get(1).map(String::as_str)),
         "executer-demande" => return executer_demande(&arguments[1..]),
         "aide" | "--help" | "-h" => {
             aide();
@@ -49,7 +49,7 @@ fn aide() {
            doctor              état des moteurs et des identifiants\n  \
            inventory <racine>  matrice topologies × environnements\n  \
            profiles <racine>   profils de cluster\n  \
-           contract            schéma du contrat du dépôt cible (ADR-034), en JSON\n  \
+           contract [1|2]      schéma du contrat du dépôt cible (ADR-034, ADR-048), en JSON\n  \
            executer-demande <demande_id>\n                      \
          exécutant : applique une demande de déploiement consentie (ADR-047)\n\n\
          Configuration : SLUIS_CONFIG (défaut : sluis.toml)",
@@ -149,15 +149,24 @@ fn executer_demande_ou_erreur(arguments: &[String]) -> Result<ExitCode, sluis::d
 }
 
 /// Imprime le schéma du contrat du dépôt cible. C'est cette sortie, et elle
-/// seule, qui produit `contrat/depot-cible.v1.json` (`make contrat`).
-fn contrat() -> Result<(), sluis::domain::AppError> {
-    let schema =
-        serde_json::to_string_pretty(&sluis::domain::ContratDepot::courant()).map_err(|e| {
-            sluis::domain::AppError::Analyse {
-                quoi: "contrat du dépôt cible".to_string(),
-                detail: e.to_string(),
-            }
-        })?;
+/// seule, qui produit `contrat/depot-cible.v1.json` et `.v2.json`
+/// (`make contrat`).
+/// `sluis contract` rend la v1, `sluis contract 2` la v2 (ADR-048) ; toute
+/// autre version est refusée.
+fn contrat(version: Option<&str>) -> Result<(), sluis::domain::AppError> {
+    let schema = match version {
+        None | Some("1") => serde_json::to_string_pretty(&sluis::domain::ContratDepot::courant()),
+        Some("2") => serde_json::to_string_pretty(&sluis::domain::ContratDepotV2::courant()),
+        Some(_) => {
+            return Err(sluis::domain::AppError::Configuration {
+                detail: "version du contrat du dépôt cible : 1 ou 2".to_string(),
+            })
+        }
+    }
+    .map_err(|e| sluis::domain::AppError::Analyse {
+        quoi: "contrat du dépôt cible".to_string(),
+        detail: e.to_string(),
+    })?;
     println!("{schema}");
     Ok(())
 }

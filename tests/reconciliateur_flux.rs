@@ -10,8 +10,8 @@ use std::time::Duration;
 
 use sluis::application::ports::{EnvironnementIsole, Executeur, Reconciliateur, SortieProcessus};
 use sluis::domain::{
-    AppError, Application, CibleDeploiement, EnvironnementDeploiement, IssueReconciliation,
-    Revision, Substrat, ValeurSure,
+    AppError, Application, CibleDeploiement, EnvironnementDeploiement, GenreSource,
+    IssueReconciliation, Revision, Substrat, ValeurSure,
 };
 use sluis::infrastructure::reconciliateur_flux::{ObjetsFlux, ReconciliateurFlux};
 
@@ -121,6 +121,7 @@ fn reconciliateur(
     objets.insert(
         Application::Taginy,
         ObjetsFlux {
+            genre: GenreSource::Git,
             source: ValeurSure::new("taginy").expect("nom"),
             kustomization: ValeurSure::new("application-taginy").expect("nom"),
         },

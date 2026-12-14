@@ -3,7 +3,9 @@
 //!
 //! **Le juge est celui de `sluis_verifier_depot`** (`verification_depot`) :
 //! celui qui exécute détient la règle qu'il applique (ADR-034), et un verdict
-//! qui la réimplémenterait pourrait admettre ce que Sluis refuse ailleurs.
+//! qui la réimplémenterait pourrait admettre ce que Sluis refuse ailleurs. Il
+//! aiguille entre le contrat v1 et le contrat v2 (ADR-048) sur la structure
+//! du dépôt.
 //!
 //! **La révision est lue, jamais produite.** L'exécutant ne lance pas `git`
 //! (un dépôt peut configurer les programmes que `git` exécute) : il lit le

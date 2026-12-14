@@ -13,7 +13,7 @@ CARGO ?= cargo
 .DEFAULT_GOAL := aide
 
 .PHONY: aide setup fmt fmt-check lint test doc ci secret-scan sbom purete contrat \
-	contrat-kongruenz shellcheck test-tireur
+	contrat-kongruenz depot-kongruenz shellcheck test-tireur
 
 aide: ## Affiche cette aide
 	@grep -hE '^[a-z][a-zA-Z0-9_-]*:.*?## ' $(MAKEFILE_LIST) \
@@ -38,9 +38,10 @@ test: ## Joue tous les tests, dont la gate de pureté du domaine
 purete: ## Rejoue seule la gate de pureté du domaine
 	$(CARGO) test --test purete_domaine
 
-contrat: ## Régénère contrat/depot-cible.v1.json depuis le code (ADR-034)
+contrat: ## Régénère contrat/depot-cible.v1.json et .v2.json depuis le code (ADR-034, ADR-048)
 	@mkdir -p contrat
-	$(CARGO) run --quiet --bin sluis -- contract > contrat/depot-cible.v1.json
+	$(CARGO) run --quiet --bin sluis -- contract 1 > contrat/depot-cible.v1.json
+	$(CARGO) run --quiet --bin sluis -- contract 2 > contrat/depot-cible.v2.json
 
 # Le contrat de Kongruenz se lit dans son dépôt, il ne se recopie pas
 # (ADR-047 § 6). Sans la variable, `make test` saute ce test avec un message ;
@@ -50,6 +51,15 @@ contrat-kongruenz: ## Test de contrat avec Kongruenz (SLUIS_CONTRAT_KONGRUENZ=<k
 		echo "SLUIS_CONTRAT_KONGRUENZ absente : chemin du dossier docs/contrat de Kongruenz."; \
 		exit 1; }
 	SLUIS_CONTRAT_KONGRUENZ="$(SLUIS_CONTRAT_KONGRUENZ)" $(CARGO) test --test contrat_kongruenz
+
+# Le dépôt de Kongruenz se juge en place, il ne se recopie pas : la preuve
+# qu'il est conforme au contrat v2 (ADR-048). Sans la variable, `make test`
+# saute ce test avec un message ; cette cible-ci l'exige.
+depot-kongruenz: ## Kongruenz jugé conforme v2 (SLUIS_DEPOT_KONGRUENZ=<racine du dépôt Kongruenz>)
+	@test -n "$(SLUIS_DEPOT_KONGRUENZ)" || { \
+		echo "SLUIS_DEPOT_KONGRUENZ absente : chemin de la racine du dépôt Kongruenz."; \
+		exit 1; }
+	SLUIS_DEPOT_KONGRUENZ="$(SLUIS_DEPOT_KONGRUENZ)" $(CARGO) test --test depot_kongruenz
 
 doc: ## Construit la documentation
 	$(CARGO) doc --no-deps
