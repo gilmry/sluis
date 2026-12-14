@@ -22,6 +22,7 @@ kubeconfig = "/app/donnees/kubeconfig"
 
 [applications.taginy]
 depot = "/depots/taginy"
+genre_source = "git"
 source = "taginy"
 kustomization = "application-taginy"
 "#;
@@ -103,7 +104,40 @@ fn negative_un_nom_d_objet_flux_douteux_est_refuse() {
     assert!(valider(&section).is_err());
 }
 
+#[test]
+fn negative_un_genre_de_source_absent_est_refuse_jamais_devine() {
+    let texte = SECTION.replace("genre_source = \"git\"\n", "");
+    let erreur = section(&texte).expect_err("genre_source est requis");
+    assert!(erreur.to_string().contains("genre_source"), "{erreur}");
+}
+
+#[test]
+fn negative_un_genre_de_source_hors_liste_est_refuse() {
+    for genre in ["GIT", "Oci", "flux", "helm", "", "git "] {
+        let texte = SECTION.replace(
+            "genre_source = \"git\"",
+            &format!("genre_source = \"{genre}\""),
+        );
+        let erreur = valider(&section(&texte).expect("TOML")).expect_err(genre);
+        assert!(
+            erreur.to_string().contains("genre_source"),
+            "« {genre} » : {erreur}"
+        );
+    }
+}
+
 // ── @edge ────────────────────────────────────────────────────
+
+#[test]
+fn edge_les_deux_genres_de_source_sont_admis() {
+    for genre in ["git", "oci"] {
+        let texte = SECTION.replace(
+            "genre_source = \"git\"",
+            &format!("genre_source = \"{genre}\""),
+        );
+        assert!(valider(&section(&texte).expect("TOML")).is_ok(), "{genre}");
+    }
+}
 
 #[test]
 fn edge_le_fichier_l_emporte_sur_la_variable() {

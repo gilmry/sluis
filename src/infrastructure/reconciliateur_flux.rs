@@ -28,7 +28,9 @@ use std::collections::BTreeMap;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::application::ports::{EnvironnementIsole, Executeur, Reconciliateur, SortieProcessus};
-use crate::domain::{AppError, Application, CibleDeploiement, IssueReconciliation, ValeurSure};
+use crate::domain::{
+    AppError, Application, CibleDeploiement, GenreSource, IssueReconciliation, ValeurSure,
+};
 use crate::infrastructure::process::PATH_TOFU;
 
 /// Le seul programme lancé.
@@ -43,7 +45,9 @@ const INTERVALLE: Duration = Duration::from_secs(5);
 /// Les objets Flux d'une application.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ObjetsFlux {
-    /// Le `GitRepository`.
+    /// Le genre de la source, déclaré.
+    pub genre: GenreSource,
+    /// La source : `GitRepository` ou `OCIRepository`.
     pub source: ValeurSure,
     /// La `Kustomization`.
     pub kustomization: ValeurSure,
@@ -51,6 +55,10 @@ pub struct ObjetsFlux {
 
 /// Fonction d'attente entre deux lectures, injectée pour les tests.
 pub type Pause = Box<dyn Fn(Duration) + Send + Sync>;
+
+/// Horloge en secondes depuis l'époque, injectée pour les tests : elle ne
+/// sert qu'à rendre unique la demande de réconciliation.
+pub type Instant = Box<dyn Fn() -> u64 + Send + Sync>;
 
 /// Le réconciliateur par `kubectl`.
 pub struct ReconciliateurFlux<E: Executeur> {
@@ -60,6 +68,7 @@ pub struct ReconciliateurFlux<E: Executeur> {
     objets: BTreeMap<Application, ObjetsFlux>,
     lectures: u32,
     pause: Pause,
+    instant: Instant,
 }
 
 impl<E: Executeur> ReconciliateurFlux<E> {
@@ -87,7 +96,19 @@ impl<E: Executeur> ReconciliateurFlux<E> {
             objets,
             lectures,
             pause: Box::new(std::thread::sleep),
+            instant: Box::new(|| {
+                SystemTime::now()
+                    .duration_since(UNIX_EPOCH)
+                    .map(|d| d.as_secs())
+                    .unwrap_or(0)
+            }),
         }
+    }
+
+    /// Remplace l'horloge (tests).
+    pub fn avec_instant(mut self, instant: Instant) -> Self {
+        self.instant = instant;
+        self
     }
 
     /// Remplace l'attente (tests).
@@ -141,6 +162,9 @@ impl<E: Executeur> Reconciliateur for ReconciliateurFlux<E> {
                         cible.application
                     ),
                 })?;
+        if objets.genre == GenreSource::Oci {
+            return Ok(IssueReconciliation::Echouee);
+        }
         let commit = cible.revision.texte();
 
         // 1. Épingler la source sur le seul commit autorisé.
@@ -159,10 +183,7 @@ impl<E: Executeur> Reconciliateur for ReconciliateurFlux<E> {
         }
 
         // 2. Demander la réconciliation, source puis Kustomization.
-        let instant = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map(|d| d.as_secs())
-            .unwrap_or(0);
+        let instant = (self.instant)();
         let annotation = format!("{ANNOTATION_RECONCILIATION}={instant}-{commit}");
         for (genre, nom) in [
             ("gitrepository", &objets.source),

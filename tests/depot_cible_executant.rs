@@ -165,10 +165,11 @@ fn edge_une_copie_sans_git_n_est_a_aucune_revision() {
 // ── @security ────────────────────────────────────────────────
 
 #[test]
-fn security_un_depot_au_format_deploiement_seul_est_non_conforme_au_contrat_v1() {
-    // Le cas de Kongruenz constaté le 2026-12-12 (ADR-047, précision 5) :
-    // `deploiement/` sans `infrastructure/` ni workflow de Tier 1. Tant que le
-    // contrat v2 n'existe pas, l'exécutant le refuse.
+fn security_un_depot_au_format_deploiement_incomplet_est_non_conforme_au_contrat_v2() {
+    // Le cas constaté le 2026-12-12 (ADR-047, précision 5) : `deploiement/`
+    // sans `infrastructure/` ni workflow de Tier 1. Depuis L.4b, un tel dépôt
+    // est jugé selon la v2 (ADR-048) ; sans fichier des versions ni cellule
+    // Flux, l'exécutant le refuse encore.
     let racine = std::env::temp_dir().join(format!(
         "sluis-executant-depot-format-deploiement-{}",
         std::process::id()

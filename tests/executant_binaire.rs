@@ -124,7 +124,8 @@ impl Configuration {
                  \n\
                  [executant.applications.taginy]\n\
                  depot = \"/inexistant/taginy\"\n\
-                 source = \"taginy\"\n\
+                 genre_source = \"oci\"\n\
+                 source = \"applications\"\n\
                  kustomization = \"application-taginy\"\n",
                 serveur.adresse,
                 serveur.url_jeton()

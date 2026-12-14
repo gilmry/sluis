@@ -43,4 +43,13 @@ impl VerdictDepot {
             remarques,
         }
     }
+
+    /// Établit le verdict selon une version donnée du contrat (ADR-048).
+    /// `conforme` reste dérivé des écarts.
+    pub fn pour_version(version_contrat: u32, ecarts: Vec<Ecart>, remarques: Vec<String>) -> Self {
+        Self {
+            version_contrat,
+            ..Self::new(ecarts, remarques)
+        }
+    }
 }
