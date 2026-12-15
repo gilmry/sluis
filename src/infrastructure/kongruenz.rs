@@ -25,7 +25,7 @@
 //! appels à Kongruenz. Ni l'un ni l'autre n'est affiché, journalisé ou rendu.
 
 use std::sync::Mutex;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Deserializer};
 use serde_json::{json, Value};
@@ -386,15 +386,23 @@ fn statut_et_corps(
     Ok((statut, corps))
 }
 
+/// Marge avant l'échéance d'un jeton : en deçà, il est renouvelé plutôt que
+/// présenté (un appel peut durer quelques secondes).
+const MARGE_JETON: Duration = Duration::from_secs(30);
+
 /// Jeton machine de l'exécutant, obtenu par client credentials auprès du
-/// royaume, une fois par processus.
+/// royaume, et gardé **jusqu'à son échéance** (`expires_in`, moins une
+/// marge). Story L.5 : la réconciliation peut durer plus que la vie d'un
+/// jeton (900 s contre 300 s sur poste-k3d) ; le compte rendu qui suit part
+/// alors avec un jeton neuf, et non avec celui des lectures, que Kongruenz
+/// refuserait (`jeton_expire`).
 pub struct JetonClientCredentials {
     url: String,
     client_id: String,
     portee: String,
     secret: Redacted<String>,
     agent: ureq::Agent,
-    obtenu: Mutex<Option<Redacted<String>>>,
+    obtenu: Mutex<Option<(Redacted<String>, Option<Instant>)>>,
 }
 
 impl std::fmt::Debug for JetonClientCredentials {
@@ -410,6 +418,10 @@ impl std::fmt::Debug for JetonClientCredentials {
 #[derive(Deserialize)]
 struct ReponseJeton {
     access_token: Redacted<String>,
+    /// Durée de vie en secondes (RFC 6749 § 5.1, recommandée). Absente : le
+    /// jeton est gardé pour le processus, comme avant L.5.
+    #[serde(default)]
+    expires_in: Option<u64>,
 }
 
 impl JetonClientCredentials {
@@ -425,14 +437,18 @@ impl JetonClientCredentials {
         }
     }
 
-    /// Le jeton, demandé au premier appel seulement.
+    /// Le jeton : celui déjà obtenu tant qu'il n'approche pas de son
+    /// échéance, sinon un neuf.
     fn jeton(&self) -> Result<Redacted<String>, AppError> {
         let mut obtenu = self.obtenu.lock().map_err(|_| AppError::Configuration {
             detail: "verrou du jeton empoisonné".to_string(),
         })?;
-        if let Some(jeton) = obtenu.as_ref() {
-            return Ok(jeton.clone());
+        if let Some((jeton, echeance)) = obtenu.as_ref() {
+            if echeance.is_none_or(|e| Instant::now() < e) {
+                return Ok(jeton.clone());
+            }
         }
+        let demande_a = Instant::now();
         let reponse = self.agent.post(&self.url).send_form([
             ("grant_type", "client_credentials"),
             ("client_id", self.client_id.as_str()),
@@ -460,7 +476,10 @@ impl JetonClientCredentials {
         if lu.access_token.exposer().trim().is_empty() {
             return Err(refus_d_authentification());
         }
-        *obtenu = Some(lu.access_token.clone());
+        let echeance = lu
+            .expires_in
+            .map(|secondes| demande_a + Duration::from_secs(secondes).saturating_sub(MARGE_JETON));
+        *obtenu = Some((lu.access_token.clone(), echeance));
         Ok(lu.access_token)
     }
 }

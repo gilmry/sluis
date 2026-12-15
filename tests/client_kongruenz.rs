@@ -351,6 +351,43 @@ fn edge_un_seul_jeton_pour_une_demande_entiere() {
     assert_eq!(jetons, 1);
 }
 
+/// Story L.5 (constaté en grappe le 2026-12-16) : les jetons du royaume vivent
+/// 300 s, la réconciliation peut en durer 900. Un jeton échu n'est pas réutilisé :
+/// le compte rendu part avec un jeton neuf, sinon Kongruenz le refuse
+/// (`jeton_expire`) et rien n'est rendu.
+#[test]
+fn edge_un_jeton_echu_est_renouvele_avant_le_compte_rendu() {
+    let emis = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let compteur = Arc::clone(&emis);
+    let serveur = lancer(Arc::new(move |requete: &Requete| {
+        if requete.methode == "POST" && requete.chemin == CHEMIN_JETON {
+            let n = compteur.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+            // Échu dès son émission : aucune marge ne le rend réutilisable.
+            return (
+                200,
+                format!(r#"{{"access_token":"{JETON}-{n}","expires_in":1,"token_type":"Bearer"}}"#),
+            );
+        }
+        if requete.methode == "GET" && requete.chemin == format!("/v1/deploiements/{DEMANDE}") {
+            return (200, VUE_AUTORISEE.to_string());
+        }
+        (202, accuse(&echec(), false))
+    }));
+    let client = client(&serveur);
+    client.lire(&demande()).expect("vue");
+    client.rendre(&echec()).expect("accusé");
+    let envoi = serveur
+        .recues()
+        .into_iter()
+        .find(|r| r.chemin == "/v1/commandes")
+        .expect("compte rendu envoyé");
+    assert_eq!(
+        envoi.entete("authorization"),
+        Some(format!("Bearer {JETON}-2").as_str()),
+        "le compte rendu porte le jeton renouvelé, pas celui de la lecture"
+    );
+}
+
 #[test]
 fn edge_un_doublon_est_lu_comme_tel() {
     let serveur = routeur(|_| (202, accuse(&echec(), true)));
