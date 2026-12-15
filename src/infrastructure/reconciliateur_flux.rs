@@ -16,8 +16,11 @@
 //!   `Kustomization`, constater dans un délai borné que
 //!   `status.lastAppliedRevision` est ce commit (`<référence>@sha1:<commit>`
 //!   ou `sha1:<commit>`).
-//! - **`oci`** (L.4b) : lever un épinglage précédent (`spec.ref.digest`
-//!   retiré, la source revient à l'étiquette que déclare le dépôt), demander
+//! - **`oci`** (L.4b, L.4c) : viser l'étiquette du commit autorisé
+//!   (`spec.ref.tag`, que le harnais de Kongruenz pousse pour chaque commit
+//!   propre) en levant, dans le même geste, un épinglage précédent
+//!   (`spec.ref.digest` retiré) : la source ne suit jamais l'étiquette `dev`
+//!   (écart à ADR-047 § 4 fermé, décision du PO du 2026-12-15). Demander
 //!   la réconciliation, attendre que la source ait **traité cette demande**
 //!   (`status.lastHandledReconcileAt`), n'épingler l'empreinte de l'artefact
 //!   (`spec.ref.digest`) que si son origine (`org.opencontainers.image.revision`,
@@ -258,9 +261,10 @@ impl<E: Executeur> ReconciliateurFlux<E> {
         })
     }
 
-    /// `OCIRepository` (L.4b, ADR-048 point 6) : épingler l'empreinte de
-    /// l'artefact dont l'origine est le commit autorisé. Rien n'est poussé :
-    /// l'artefact est publié par le harnais de Kongruenz.
+    /// `OCIRepository` (L.4b, ADR-048 point 6, précision L.4c) : viser
+    /// l'étiquette du commit autorisé, puis épingler l'empreinte de
+    /// l'artefact dont l'origine est ce commit. Rien n'est poussé :
+    /// l'artefact et son étiquette sont publiés par le harnais de Kongruenz.
     fn reconcilier_oci(
         &self,
         objets: &ObjetsFlux,
@@ -269,10 +273,14 @@ impl<E: Executeur> ReconciliateurFlux<E> {
         let commit = &cible.revision;
         let source = &objets.source;
 
-        // 1. Lever un épinglage précédent : la source revient à l'étiquette
-        //    que déclare le dépôt.
-        let levee = serde_json::json!({ "spec": { "ref": { "digest": null } } }).to_string();
-        if !self.corriger("ocirepository", source, &levee)? {
+        // 1. Viser l'étiquette du commit autorisé et lever, dans le même
+        //    correctif, un épinglage précédent : la source ne revient jamais
+        //    à l'étiquette que déclare le dépôt (`dev`). Une étiquette absente
+        //    du registre laisse le dernier artefact appliqué en place.
+        let visee =
+            serde_json::json!({ "spec": { "ref": { "tag": commit.texte(), "digest": null } } })
+                .to_string();
+        if !self.corriger("ocirepository", source, &visee)? {
             return Ok(IssueReconciliation::Echouee);
         }
 

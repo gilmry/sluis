@@ -1,5 +1,6 @@
-//! Story L.4b — l'épinglage d'un `OCIRepository` sur l'artefact du commit
-//! autorisé (ADR-048, point 6 ; ADR-014 de Kongruenz).
+//! Stories L.4b et L.4c — l'épinglage d'un `OCIRepository` sur l'artefact du
+//! commit autorisé, visé par l'étiquette de ce commit (ADR-048, point 6 et sa
+//! précision du 2026-12-15 ; ADR-014 de Kongruenz).
 //!
 //! **Aucune grappe** : `kubectl` est remplacé par une grappe simulée qui
 //! répond selon les arguments reçus, rend la demande de réconciliation
@@ -26,9 +27,9 @@ const AUTRE_EMPREINTE: &str =
 const KUBECONFIG: &str = "/chemin/du/kubeconfig-de-l-executant";
 const INSTANT: u64 = 1_765_000_000;
 
-/// Ce que lit l'exécutant sur la source : l'étiquette du dépôt, `dev`.
+/// Ce que lit l'exécutant sur la source : l'étiquette du commit (L.4c).
 fn revision_artefact() -> String {
-    format!("dev@{EMPREINTE}")
+    format!("{REVISION}@{EMPREINTE}")
 }
 
 /// Ce qu'écrit le harnais de Kongruenz : `<branche>@sha1:<commit>`.
@@ -233,8 +234,7 @@ fn happy_l_artefact_du_commit_autorise_est_epingle_par_son_empreinte_puis_consta
     let demande = format!("reconcile.fluxcd.io/requestedAt={INSTANT}-{REVISION}");
     let demande_epinglee = format!("reconcile.fluxcd.io/requestedAt={INSTANT}-{REVISION}-epingle");
     let attendus = vec![
-        // 1. Lever un épinglage précédent : la source revient à l'étiquette
-        //    que déclare le dépôt.
+        // 1. Viser l'étiquette du commit, en levant un épinglage précédent.
         v(&[
             "patch",
             "ocirepository",
@@ -242,7 +242,7 @@ fn happy_l_artefact_du_commit_autorise_est_epingle_par_son_empreinte_puis_consta
             "--type",
             "merge",
             "--patch",
-            r#"{"spec":{"ref":{"digest":null}}}"#,
+            &format!(r#"{{"spec":{{"ref":{{"digest":null,"tag":"{REVISION}"}}}}}}"#),
         ]),
         // 2. Demander la réconciliation de la source.
         v(&[
@@ -406,7 +406,7 @@ fn negative_une_kustomization_d_une_autre_origine_est_un_echec() {
 }
 
 #[test]
-fn negative_une_levee_d_epinglage_refusee_est_un_echec_sans_suite() {
+fn negative_une_visee_de_l_etiquette_du_commit_refusee_est_un_echec_sans_suite() {
     let grappe = Grappe {
         patch_refuse: Some(1),
         ..Grappe::favorable()
@@ -585,5 +585,38 @@ fn security_rien_n_est_pousse_dans_un_registre() {
             ["patch", "annotate", "get"].contains(&verbe.as_str()),
             "verbe inattendu : {verbe}"
         );
+    }
+}
+
+#[test]
+fn security_la_source_ne_suit_jamais_dev_elle_vise_l_etiquette_du_commit() {
+    // Écart à ADR-047 § 4 fermé (L.4c) : aucun geste ne rend la source à
+    // l'étiquette du dépôt ; le premier correctif nomme le commit autorisé.
+    for grappe in [
+        Grappe::favorable(),
+        Grappe {
+            origine_source: format!("main@sha1:{AUTRE}"),
+            ..Grappe::favorable()
+        },
+    ] {
+        reconcilier(&grappe);
+        let patchs = grappe.patchs();
+        let premier: serde_json::Value = serde_json::from_str(&patchs[0]).expect("JSON");
+        assert_eq!(
+            premier,
+            serde_json::json!({ "spec": { "ref": { "tag": REVISION, "digest": null } } })
+        );
+        for patch in &patchs {
+            let correctif: serde_json::Value = serde_json::from_str(patch).expect("JSON");
+            let reference = &correctif["spec"]["ref"];
+            assert!(
+                reference.get("digest") != Some(&serde_json::Value::Null)
+                    || reference.get("tag").is_some(),
+                "une empreinte levée sans étiquette de commit rendrait la source à `dev` : {patch}"
+            );
+            if let Some(etiquette) = reference.get("tag") {
+                assert_eq!(etiquette, REVISION);
+            }
+        }
     }
 }
