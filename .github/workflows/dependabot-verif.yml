@@ -1,0 +1,85 @@
+# Vérification des PR ouvertes par Dependabot, en plus des gates Foyer
+# (ci.yml) qu'elle ne remplace pas. Jamais pull_request_target :
+# la PR tourne sans secret et avec un jeton en lecture seule.
+name: dependabot / verification
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependabot-verif-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: dependabot / audit
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      deps: ${{ steps.meta.outputs.dependency-names }}
+      type: ${{ steps.meta.outputs.update-type }}
+      ecosysteme: ${{ steps.meta.outputs.package-ecosystem }}
+      audit: ${{ steps.audit.outputs.resultat }}
+    steps:
+      - id: meta
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c # v2.91.2
+        with:
+          tool: cargo-audit
+      - id: audit
+        name: cargo audit
+        run: |
+          set -o pipefail
+          if cargo audit 2>&1 | tee audit.txt; then
+            echo "resultat=vert" >> "$GITHUB_OUTPUT"
+          else
+            echo "resultat=rouge" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+      - name: Résumé
+        if: always()
+        env:
+          DEPS: ${{ steps.meta.outputs.dependency-names }}
+          TYPE: ${{ steps.meta.outputs.update-type }}
+          ECO: ${{ steps.meta.outputs.package-ecosystem }}
+        run: |
+          {
+            echo "### dependabot / verification"
+            echo "- Dépendances : ${DEPS}"
+            echo "- Écosystème : ${ECO}"
+            echo "- Montée : ${TYPE:-inconnue}"
+            echo "- cargo audit : ${{ steps.audit.outputs.resultat || 'non joué' }}"
+            echo "- Compilation et tests : portés par les gates Foyer (ci.yml)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  resume:
+    name: dependabot / resume
+    needs: audit
+    if: always() && github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Commenter la PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          DEPS: ${{ needs.audit.outputs.deps }}
+          TYPE: ${{ needs.audit.outputs.type }}
+          AUDIT: ${{ needs.audit.outputs.audit }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          case "$TYPE" in
+            *major*) note="Montée majeure : relire le changelog avant de fusionner." ;;
+            *) note="Montée mineure ou correctif." ;;
+          esac
+          gh pr comment "$PR" --edit-last --create-if-none --body "$(printf '**dependabot / verification**\n\n- Dépendances : %s\n- Montée : %s (%s)\n- cargo audit : %s\n- Compilation et tests : gates Foyer de la PR.\n\n[Détail du run](%s)' "$DEPS" "${TYPE:-inconnue}" "$note" "${AUDIT:-non joué}" "$RUN")"
