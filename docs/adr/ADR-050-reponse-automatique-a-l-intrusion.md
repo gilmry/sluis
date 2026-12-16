@@ -1,6 +1,6 @@
 # ADR-050 : Réponse automatique à l'intrusion, de la détection au dossier de diligence
 
-- **Statut** : Proposé le 2026-12-16.
+- **Statut** : Proposé le 2026-12-16, **contresigné le 2026-12-16** par le superviseur : « tout validé ».
 - **Décisions du superviseur du 2026-12-16**, à l'origine de cet ADR :
   - la roadmap de Foyer, Sluis et Kongruenz porte une chaîne de réponse **générée
     automatiquement** : détection et isolation d'un conteneur qui a une faille applicative ou un
@@ -11,8 +11,8 @@
   - **l'API Kubernetes pour le gel**, précisément l'**API Checkpoint** du kubelet.
 - **Complète** : ADR-023 (supervision ; son point ouvert « procédure de notification d'incident »
   trouve ici sa chaîne technique), ADR-049 (son point ouvert sur Falco devient l'étape 0 ci-dessous).
-- **N'amende pas** ADR-042 : SPIFFE/SPIRE y reste écarté tant que Keycloak le garde en preview. Le
-  reprendre est une décision ouverte (foyer#99, D2).
+- **N'amende pas** ADR-042 : SPIFFE/SPIRE y reste écarté tant que Keycloak le garde en preview
+  (décision du superviseur du 2026-12-16, foyer#99 D2) ; réexamen quand Keycloak le sort de preview.
 - **Pendant** : Kongruenz, feuille de route, axe S (S.4, S.6, S.7, S.9 étendus, S.10 et S.11
   ajoutés, PR Kongruenz#3).
 
@@ -68,14 +68,15 @@ s'applique telle quelle.
 
 4. **Préparer le signalement.** À la qualification, les échéances démarrent ; les formulaires (CCB,
    APD, assureur, client) sont préremplis depuis l'archive de gel et le registre des violations ;
-   une relance sonne sur le canal d'alerte avant chaque échéance. L'envoi sans validation humaine
-   est une décision ouverte (foyer#99, D1) ; jusqu'à elle, l'humain qualifie et envoie, comme le
-   veut ADR-000 pour l'irréversible.
+   une relance sonne sur le canal d'alerte avant chaque échéance. Un humain qualifie l'incident et
+   envoie en un clic (décision du superviseur du 2026-12-16, foyer#99 D1), comme le veut ADR-000
+   pour l'irréversible.
 
 5. **Générer runbooks et dossier.** La CI génère un runbook par règle de détection et de réponse
    (symptôme, gestes automatiques déjà faits, gestes humains, preuves gardées, qui décide,
-   échéances), et le dossier de diligence maximale : chaque mesure du référentiel retenu reliée à
-   ses preuves (ADR, gates, journaux, exercices, gels). Un gate rougit si une règle n'a pas de
+   échéances), et le dossier de diligence maximale : chaque mesure des référentiels retenus
+   (décision du 2026-12-16, foyer#99 D3 : CyFun 2025, ISO 27001 A.5.24 à A.5.28, NIS2 art. 21 et 23,
+   RGPD art. 32 à 34, clauses de notification de l'assureur) reliée à ses preuves (ADR, gates, journaux, exercices, gels). Un gate rougit si une règle n'a pas de
    runbook, si un runbook décrit un geste que la chaîne ne fait plus, ou si une mesure n'a pas de
    preuve. Pour chaque incident, un dossier post-mortem est généré depuis l'archive de gel.
 
@@ -89,7 +90,7 @@ s'applique telle quelle.
   distroless, et elle modifierait la scène ; le point de contrôle copie sans toucher.
 - **Signalement envoyé sans humain dès la détection** : aucun délai manqué, mais l'article 33 du
   RGPD demande d'évaluer le risque pour les personnes, et un faux positif reste chez l'autorité et
-  l'assureur. Laissé à la décision D1.
+  l'assureur. Écarté par la décision D1 du 2026-12-16.
 
 ## Conséquences
 
@@ -111,9 +112,9 @@ préservation des preuves (**RS.AN**), notification des parties prenantes (**RS.
 
 ## Points ouverts
 
-- **D1, D2, D3 de foyer#99** : envoi du signalement sans humain ; SPIFFE/SPIRE ; liste des
-  référentiels de la diligence maximale (CyFun, ISO 27001 A.5.24 à A.5.28, NIS2 art. 21 et 23,
-  RGPD art. 32 à 34, clauses de l'assureur).
+- **Contrat d'assurance cyber** : délais et canal de notification de l'assureur, à relever dans le
+  contrat ou l'offre pour préremplir le formulaire et caler l'échéance.
+- **SPIFFE/SPIRE** : réexamen quand Keycloak le sort de preview (ADR-042).
 - **Étape 0 sur le Kubernetes managé** : eBPF, DaemonSet privilégié, CRIU, accès au kubelet ;
   réponse écrite de l'hébergeur si l'éphémère ne tranche pas.
 - **Un seul agent eBPF ou deux** : Tetragon peut-il porter seul les règles de Falco, à mesurer.
