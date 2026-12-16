@@ -1,0 +1,99 @@
+# Dependabot : mises à jour courantes mensuelles et groupées, correctifs de
+# sécurité proposés dès qu'un avis paraît. Une montée majeure arrive seule.
+# Vérification dédiée : .github/workflows/dependabot-verif.yml
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: monthly
+      time: "06:00"
+      timezone: Europe/Brussels
+    open-pull-requests-limit: 2
+    labels: [dependances]
+    assignees: [gilmry]
+    groups:
+      cargo-securite:
+        applies-to: security-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+      cargo-courant:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+      time: "06:00"
+      timezone: Europe/Brussels
+    open-pull-requests-limit: 2
+    labels: [dependances]
+    assignees: [gilmry]
+    groups:
+      docker-courant:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: monthly
+      time: "06:00"
+      timezone: Europe/Brussels
+    open-pull-requests-limit: 2
+    labels: [dependances]
+    assignees: [gilmry]
+    groups:
+      dockercompose-courant:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: opentofu
+    directory: /infrastructure/sluis/tofu/durable
+    schedule:
+      interval: monthly
+      time: "06:00"
+      timezone: Europe/Brussels
+    open-pull-requests-limit: 2
+    labels: [dependances]
+    assignees: [gilmry]
+    groups:
+      opentofu-durable-courant:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: opentofu
+    directory: /infrastructure/sluis/tofu/site
+    schedule:
+      interval: monthly
+      time: "06:00"
+      timezone: Europe/Brussels
+    open-pull-requests-limit: 2
+    labels: [dependances]
+    assignees: [gilmry]
+    groups:
+      opentofu-site-courant:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+      time: "06:00"
+      timezone: Europe/Brussels
+    open-pull-requests-limit: 2
+    labels: [dependances]
+    assignees: [gilmry]
+    groups:
+      githubactions-courant:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+
