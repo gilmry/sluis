@@ -1,6 +1,6 @@
 # ADR-051 : Correctif de sécurité obligatoire, départ automatique à défaut de validation humaine
 
-- **Statut** : Proposé le 2026-12-16, à contresigner.
+- **Statut** : Accepté le 2026-12-17, contresigné par le superviseur (proposé le 2026-12-16).
 - **Irréversible** : non. Le correctif part par le chemin de déploiement habituel ; ce qui change,
   c'est qui décide quand l'humain ne répond pas.
 - **Décisions du superviseur du 2026-12-16**, à l'origine de cet ADR :
