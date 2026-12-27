@@ -16,7 +16,7 @@ niveau = "basic"
 rgpd = true
 couche = "plateforme"
 saveurs = ["docker", "k3s"]
-etat = "ecrite"
+etat = "prouvee"
 preuve = "archipel/repetition.sh jouer"
 
 [[recette]]
@@ -27,7 +27,7 @@ rgpd = true
 couche = "plateforme"
 saveurs = ["docker", "k3s"]
 exigences = ["PR.AA-03.2"]
-etat = "ecrite"
+etat = "prouvee"
 preuve = "archipel.sh verifier"
 
 [[recette]]
@@ -154,7 +154,7 @@ titre = "Contrôle de dérive à zéro changement"
 niveau = "important"
 couche = "plateforme"
 saveurs = ["docker", "k3s"]
-etat = "ecrite"
+etat = "prouvee"
 preuve = "archipel.sh verifier"
 
 [[recette]]

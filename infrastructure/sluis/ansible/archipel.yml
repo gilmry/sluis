@@ -6,6 +6,11 @@
 - name: Socle d'une île
   hosts: iles
   become: true
+  # Une machine neuve installe d'abord ses correctifs, noyau compris : le verrou d'apt est
+  # tenu plusieurs minutes (constaté sur une machine louée, le 2026-12-27).
+  module_defaults:
+    ansible.builtin.apt:
+      lock_timeout: 900
 
   vars:
     chiffrement_point: /srv/chiffre
@@ -17,6 +22,9 @@
 - name: Île à moteur Docker
   hosts: ile_docker
   become: true
+  module_defaults:
+    ansible.builtin.apt:
+      lock_timeout: 900
 
   vars:
     chiffrement_point: /srv/chiffre
@@ -29,6 +37,9 @@
 - name: Île à moteur K3s
   hosts: noeud_k3s
   become: true
+  module_defaults:
+    ansible.builtin.apt:
+      lock_timeout: 900
 
   vars:
     chiffrement_point: /srv/chiffre

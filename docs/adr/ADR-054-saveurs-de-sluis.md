@@ -33,7 +33,13 @@ Mesuré le 2026-12-27 sur machine virtuelle de même taille (`archipel/repetitio
 
 La répétition a trouvé, et fait corriger dans les rôles communs, trois défauts que la relecture n'avait
 pas vus : des rechargements perdus quand un passage échouait (sshd restait ouvert à la clé seule), K3s
-qui démarrait volume verrouillé, et un démarrage qui n'était refusé par aucun essai.
+qui démarrait volume verrouillé, et un essai qui ne voyait pas ce démarrage.
+
+Rejoué le même jour sur une machine louée (d2-2, Docker, 55 minutes, détruite ensuite) : code exigé,
+moteur refusé tant que le volume est verrouillé, reprise après le geste du superviseur, zéro dérive.
+Elle a montré ce que la simulation cachait : une machine neuve installe d'abord ses correctifs, verrou
+d'apt tenu et dbus redémarré. Le socle attend désormais leur fin. Ce dernier ajout n'a pas été rejoué
+avec K3s.
 
 ## Comparaison, à périmètre égal
 

@@ -10,6 +10,7 @@ set -euo pipefail
 umask 077
 ICI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=versions.env
+# shellcheck disable=SC1091 # chemin calculé
 source "$ICI/versions.env"
 D="${REPETITION_DOSSIER:-$HOME/.local/state/sluis-infra/repetition}"
 NOM=archipel-repetition

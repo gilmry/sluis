@@ -3,7 +3,7 @@
 #
 #   plan <île>                    plan chiffré, son empreinte et le prix ; ne crée rien
 #   creer <île> <empreinte>       applique CE plan, après l'accord du superviseur (PAYANT)
-#   empreinte <île> <SHA256:…>    vérifie la clé d'hôte lue dans la console de l'hébergeur
+#   empreinte <île> [SHA256:…]    compare la clé d'hôte au journal de démarrage, lu par l'API
 #   configurer <île>              passage Ansible
 #   verifier <île>                dérive : --check, zéro changement exigé
 #   relever <île>                 volume, Docker, mémoire, disque, ports (lecture seule)
@@ -25,6 +25,7 @@ umask 077
 
 ICI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=archipel/versions.env
+# shellcheck disable=SC1091 # chemin calculé
 source "$ICI/archipel/versions.env"
 CONFIG="${ARCHIPEL_CONFIG:-$HOME/.config/sluis-infra/archipel}"
 RACINE_ETAT="${ARCHIPEL_ETAT:-$HOME/.local/state/sluis-infra/archipel}"
@@ -100,7 +101,7 @@ creer() {
   date -u +%FT%TZ >"$ETAT/cree-le"
   "$TOFU" -chdir="$MODULE" apply -input=false "$ETAT/plan"
   rm "$ETAT/plan"
-  echo "Lire l'empreinte ED25519 dans la console de l'hébergeur, puis : $0 empreinte $ILE SHA256:…"
+  echo "Ensuite : $0 empreinte $ILE (compare le journal de démarrage, lu par l'API, et le réseau)"
 }
 
 detruire() {
@@ -146,6 +147,12 @@ distant() { ssh "${SSH[@]}" -t "debian@$HOTE" "$@"; }
 
 verifier_empreinte() {
   local attendue="${1:-}" vue f="$ETAT/known_hosts.nouveau"
+  # Sans argument : lue dans le journal de démarrage par l'API de l'hébergeur, pas par le réseau
+  # de la machine. La console graphique, elle, ne montre plus que l'écran de connexion.
+  if [ -z "$attendue" ] && [ -z "${ARCHIPEL_REPETITION:-}" ]; then
+    charger_identifiants
+    attendue="$(ovh console "archipel-$ILE")" || die "empreinte illisible dans le journal de démarrage"
+  fi
   [[ "$attendue" =~ ^SHA256:[A-Za-z0-9+/]{43}$ ]] || die "empreinte attendue : SHA256:<43 caractères>"
   viser
   ssh-keyscan -T 10 -p "$PORT" -t ed25519 "$HOTE" 2>/dev/null >"$f" || true
