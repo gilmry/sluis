@@ -1,0 +1,38 @@
+# Une île de Sluis Archipel (ADR-052), lancée par ../archipel.sh. Mêmes rôles
+# que site.yml, sans les reprendre : ni vRack, ni état durable.
+#
+# Première tranche : le socle commun à toutes les îles. Traefik, CrowdSec,
+# supervision et sauvegarde s'y ajoutent avec l'île de supervision.
+- name: Socle d'une île
+  hosts: iles
+  become: true
+
+  vars:
+    chiffrement_point: /srv/chiffre
+
+  roles:
+    - socle
+    - chiffrement
+
+- name: Île à moteur Docker
+  hosts: ile_docker
+  become: true
+
+  vars:
+    chiffrement_point: /srv/chiffre
+
+  roles:
+    - docker
+
+# Un cluster d'un nœud, sans VLAN : K3s s'annonce sur l'adresse de la machine.
+# L'API (6443) reste fermée par le groupe de sécurité et par nftables.
+- name: Île à moteur K3s
+  hosts: noeud_k3s
+  become: true
+
+  vars:
+    chiffrement_point: /srv/chiffre
+    k3s_ip_vlan: "{{ ansible_facts.default_ipv4.address }}"
+
+  roles:
+    - k3s
