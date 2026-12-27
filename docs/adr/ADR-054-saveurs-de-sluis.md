@@ -48,13 +48,16 @@ mois pour 100 Go). L'agent reste sur le poste.
 
 | Saveur | Machines | Par mois | Une machine compromise ou saturée touche | Ce que le superviseur entretient |
 |---|---|---|---|---|
-| **K3s, un nœud** | 1 d2-8 + 1 d2-4 | **42 €** | toutes les applications | 2 systèmes, 1 K3s |
+| **Archipel, Docker, au plus petit** | 3 d2-2 | **23 €** | une application | 3 systèmes |
+| K3s, un nœud, au plus petit | 1 d2-4 + 1 d2-2 | 23 € | toutes les applications | 2 systèmes, 1 K3s |
+| K3s, un nœud | 1 d2-8 + 1 d2-4 | 42 € | toutes les applications | 2 systèmes, 1 K3s |
 | Archipel, Docker | 3 d2-4 | 45 € | une application | 3 systèmes |
 | K3s, deux nœuds | 2 d2-4 + 1 d2-4 | 45 € | une partie, sauf le nœud maître | 3 systèmes, 1 K3s |
 | Kubernetes managé | 2 d2-4 + 1 d2-4, répartiteur, passerelle | 53 € | une partie | 1 système, les charges du cluster |
 
-**Le prix ne tranche pas à deux applications : 3 € d'écart.** Il tranche ensuite : la troisième coûte
-15 € sur l'Archipel, et rien sur le K3s tant que la mémoire suffit.
+**À deux applications, le prix ne tranche pas : au plus petit, il est le même.** L'isolation tranche donc,
+en faveur d'une machine par application. Le prix tranche ensuite : la troisième coûte 8 € sur l'Archipel
+en d2-2, et rien sur le K3s tant que la mémoire suffit.
 
 ## Décision
 
@@ -64,12 +67,12 @@ mois pour 100 Go). L'agent reste sur le poste.
 | Saveur | Pour |
 |---|---|
 | Lite (ADR-047) | répéter et démontrer depuis le poste |
-| Archipel, moteur `docker` (ADR-052) | une application isolée : client à part, code moins sûr, données sensibles |
-| **Archipel, moteur `k3s`** | **la voie par défaut : plusieurs applications sur un nœud, un espace de noms par zone** |
+| **Archipel, moteur `docker`** (ADR-052) | **la voie par défaut : une d2-2 par application, une pour la supervision** |
+| Archipel, moteur `k3s` | trois ou quatre petites applications de même confiance, un espace de noms par zone |
 | Kubernetes managé (ADR-049, palier 3) | un contrat qui paie la disponibilité ou le plan de contrôle |
 
-2. **Le K3s est une île.** Le même lanceur le loue, `moteur = "k3s"`. Une application en sort vers son
-   île si son risque l'exige.
+2. **Le K3s est une île.** Le même lanceur le loue, `moteur = "k3s"`. Une application y entre quand le
+   nombre le justifie, et garde ou reprend son île si son risque l'exige.
 3. **La supervision reste hors du K3s** : elle doit voir ce qui tombe et garder les journaux d'un
    nœud compromis.
 4. **Une seule source par recette.** L'automatisation vit ici, l'explication dans
@@ -104,6 +107,7 @@ Tirées de deux serveurs exploités depuis l'été 2026 :
 
 ## Points ouverts
 
-- Mémoire réelle des deux premières applications, à mesurer sous K3s avant de choisir d2-4 ou d2-8.
+- Mémoire réelle des deux premières applications, et de la supervision, à mesurer
+  avant de confirmer la d2-2 ; une d2-4 coûte 7,45 € de plus par mois.
 - K3s à plusieurs nœuds : réseau entre machines à écrire (vRack ou WireGuard).
 - Région : Gravelines sans d2-8, ou Strasbourg.
