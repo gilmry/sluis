@@ -1,4 +1,4 @@
-# ADR-051 : Sluis Archipel, une petite machine par application et une supervision à part
+# ADR-052 : Sluis Archipel, une petite machine par application et une supervision à part
 
 - **Statut** : Proposé le 2026-12-27, **contresigné le 2026-12-27** par le superviseur : « je valide
   pour les ADR ».
@@ -14,7 +14,7 @@
   - le nom : Sluis Archipel.
 - **Amende** : ADR-037, point 5, invariant 1, **pour l'Archipel seulement** (point 4
   ci-dessous). L'invariant 2 ne change pas : un agent IA ne voit jamais un secret d'amorce.
-- **Ne change pas** : ADR-044, ADR-047 et ADR-049. L'Archipel est une forme de plus, pas un palier.
+- **Ne change pas** : ADR-044, ADR-047, ADR-049 et ADR-051 (correctif de sécurité automatique). L'Archipel est une forme de plus, pas un palier.
 - **Irréversible** : non. Chaque machine se reconstruit ; les données se restaurent.
 
 ## Contexte
@@ -42,7 +42,9 @@ rend la supervision aveugle.
    d'agent. L'île de l'agent, elle, n'a ni jeton OVHcloud ni accès aux autres îles.
 5. **Approbation.** L'agent ouvre une demande de fusion sous une identité distincte, sans droit de
    fusion. Le superviseur fusionne. L'île ne prend que l'empreinte d'image inscrite sur la branche
-   protégée. Une migration de schéma reste un arrêt.
+   protégée. Une migration de schéma reste un arrêt. **Exception, ADR-051** : un correctif de sécurité
+   critique ou haut qui passe ses garde-fous part sans réponse au terme du délai de veto ; c'est alors
+   la chaîne de livraison qui le fait partir, jamais l'agent.
 6. **Entrée des îles.** Un CrowdSec central sur l'île de supervision, un agent sur chaque île : une
    adresse bannie sur l'une l'est sur toutes. AppSec valide les requêtes contre le contrat OpenAPI de
    la version déployée, une source par application, sans alerte ni bannissement. Observation d'abord ;

@@ -88,7 +88,7 @@ déroulent du point de vue des secrets.
 **5. Invariants.**
 
 1. **Unique et manuelle.** L'amorce est faite par le superviseur, en personne.
-   (Amendé par ADR-051 pour Sluis Archipel seulement : l'agent lance, après accord sur le plan ;
+   (Amendé par ADR-052 pour Sluis Archipel seulement : l'agent lance, après accord sur le plan ;
    l'invariant 2 reste entier.)
    Des scripts peuvent l'outiller, ils tournent sur son poste et ne conservent
    rien.
