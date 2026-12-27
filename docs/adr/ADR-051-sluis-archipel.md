@@ -50,6 +50,9 @@ rend la supervision aveugle.
    bascule.
 8. **Public et privé.** Ce dépôt est public : il porte les recettes génériques. Adresses, noms de
    machines, exclusions, seuils et état des défenses restent dans un dépôt privé.
+   Trois places, sans copie de l'une à l'autre : les **recettes expliquées**, utiles sans Sluis, vont dans
+   `gilmry/securiser-un-vps-libre` (public) ; l'**automatisation** (OpenTofu, Ansible) vit ici ; les
+   **valeurs réelles** restent dans le dépôt privé.
 
 ## Conséquences
 
