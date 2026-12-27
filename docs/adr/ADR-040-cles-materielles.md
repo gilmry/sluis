@@ -1,6 +1,7 @@
 # ADR-040 : Gestion des clés matérielles, trois YubiKeys, une copie papier, une station hors ligne
 
 - **Statut** : Proposé le 2026-10-22, contresigné le 2026-10-23.
+- **Amendé le 2026-12-27 par ADR-053** : les trois YubiKeys ne sont plus requises.
 - **Amendé le 2026-11-13 par ADR-042** (contresigné le 2026-11-14) : plus de PKI ; ce que cet ADR dit de step-ca, du mTLS ou des certificats SSH est remplacé par ADR-042 (Keycloak de plateforme, FIDO2 pour les humains, assertions fédérées et jetons courts pour les machines, WireGuard entre zones).
 - **Décisions du superviseur du 2026-10-23** : partage à seuil 2 sur 3 de la phrase de passe GPG (point 7) ; intégrée au point 2 : le destinataire SOPS humain est la sous-clé de chiffrement GPG (amende ADR-016 sur ce point).
 - **Amende ADR-015** : trois YubiKeys au lieu de deux (point 1 d'ADR-015, « deux YubiKeys : une d'usage, une de secours »). Le reste d'ADR-015 est inchangé.
