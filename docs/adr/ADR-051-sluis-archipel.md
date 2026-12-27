@@ -1,6 +1,7 @@
 # ADR-051 : Sluis Archipel, une petite machine par application et une supervision à part
 
-- **Statut** : Proposé le 2026-12-27, à contresigner par le superviseur.
+- **Statut** : Proposé le 2026-12-27, **contresigné le 2026-12-27** par le superviseur : « je valide
+  pour les ADR ».
 - **Décisions du superviseur du 2026-12-27**, à l'origine de cet ADR :
   - une flotte de petites machines d2 d'OVHcloud plutôt qu'un cluster managé pour ses applications :
     une machine centrale de supervision, une pour un agent de développement, une par application en
@@ -11,7 +12,7 @@
   - disque chiffré, déverrouillé par le superviseur à chaque redémarrage ;
   - reprise de CrowdSec et de la validation des requêtes par le contrat OpenAPI de chaque projet ;
   - le nom : Sluis Archipel.
-- **Amende, si contresigné** : ADR-037, point 5, invariant 1, **pour l'Archipel seulement** (point 4
+- **Amende** : ADR-037, point 5, invariant 1, **pour l'Archipel seulement** (point 4
   ci-dessous). L'invariant 2 ne change pas : un agent IA ne voit jamais un secret d'amorce.
 - **Ne change pas** : ADR-044, ADR-047 et ADR-049. L'Archipel est une forme de plus, pas un palier.
 - **Irréversible** : non. Chaque machine se reconstruit ; les données se restaurent.
