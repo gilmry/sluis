@@ -87,6 +87,8 @@ certificat SSH.
 
 **3. Humains : FIDO2, WebAuthn sans mot de passe.**
 
+*Amendé par ADR-053 (2026-12-27) : passkey synchronisée admise, attestation YubiKey non exigée.*
+
 - Les comptes du realm `plateforme` s'authentifient par **passkey résidente sur
   YubiKey** (WebAuthn sans mot de passe, vérification de l'utilisateur par PIN
   exigée). Aucun mot de passe n'existe sur ces comptes ; aucun second facteur

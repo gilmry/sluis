@@ -4,6 +4,7 @@
 - **Décisions du superviseur du 2026-11-16**, à l'origine de cet ADR : construire une seule fois dans Sluis le socle sécurité que chaque SaaS hérite (hôte, réseau, accès, sauvegardes, journaux, supervision, correctifs, procédures), plutôt que de le refaire par SaaS ; le premier serveur de production tourne en **Docker Compose sur un VPS**, K3s viendra plus tard ; le second facteur SSH du premier jour est un **TOTP**, dans tous les cas ; les écarts constatés sur les machines réelles se suivent **hors de ce dépôt public**.
 - **Amende ADR-044** : le palier 1 (« comptes utilisateurs réels ») reçoit le socle du point 2. C'est la condition pour qu'une vraie donnée personnelle entre, avec ou sans comptes.
 - **Amende ADR-040 et ADR-044 (palier 1)** : la clé `ed25519-sk` sur YubiKey reste la cible ; au premier jour, le second facteur SSH est un TOTP (point 4).
+- **Amendé le 2026-12-27 par ADR-053** : clé SSH logicielle et TOTP sont le régime durable.
 - **Répond au point ouvert d'ADR-026** (seconde région des archives) : une seconde région **en France**, chez OVHcloud (point 5).
 - **Précise ADR-032** : où vivent les rôles et comment ils s'appliquent (point 3). Les règles 1 à 4 d'ADR-032 restent valables, sauf l'authentification, déjà remplacée par ADR-042, et le second facteur du point 4.
 - **Ne change pas** le noyau de Sluis (ADR-044, point 1) : le socle appartient à la plateforme commune, au palier indiqué.

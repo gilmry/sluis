@@ -1,6 +1,6 @@
 # ADR-053 : Passkeys synchronisées pour le superviseur, sans clé matérielle
 
-- **Statut** : Proposé le 2026-12-27, à contresigner par le superviseur.
+- **Statut** : Proposé le 2026-12-27, **contresigné le 2026-12-27** par le superviseur.
 - **Décision du superviseur du 2026-12-27**, à l'origine de cet ADR : un gestionnaire de mots de passe
   chiffré et synchronisé « pour tout, pour des raisons économiques et la portabilité ».
 - **Amende** :
