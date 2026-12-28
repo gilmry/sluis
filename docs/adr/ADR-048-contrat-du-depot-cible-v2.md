@@ -157,6 +157,27 @@ prouver d'autre.
 - **Ajouter `flux` à l'allowlist des moteurs** : `kubectl` suffit à poser l'épinglage et
   l'annotation de réconciliation, sans élargir ce que Sluis lance.
 
+## Précision du 2026-12-15 (story L.4c) : l'étiquette du commit
+
+**Décision du PO du 2026-12-15** : on ferme l'écart à ADR-047 § 4 par l'étiquette par commit,
+l'alternative que cet ADR laissait ouverte. La lecture du manifeste au registre et l'acceptation de
+l'écart sont écartées. La forme de la version 2 du contrat ne change pas : c'est le geste de
+l'exécutant qui change, pas ce que le dépôt doit contenir.
+
+- **Côté Kongruenz** (`story/L4c-etiquette-commit`) : le harnais pousse une révision propre sous
+  l'étiquette de son commit (40 hexadécimaux), puis il étiquette ce même artefact `dev`. Une
+  révision `-modifie` n'est poussée que sous `dev`.
+- **Côté exécutant** : en `oci`, le premier geste vise l'étiquette du commit autorisé et lève, dans
+  le même correctif, un épinglage précédent (`{"spec":{"ref":{"tag":"<commit>","digest":null}}}`).
+  La suite est inchangée : attendre la demande traitée, vérifier l'origine, épingler l'empreinte,
+  puis constater. La source ne revient jamais à `dev`. Si l'étiquette n'existe pas, l'origine ne
+  vaut jamais le commit et l'exécutant rend `revision_introuvable`. Le dernier artefact appliqué
+  reste alors en place.
+- **Ce qui ne change pas** : un même commit repoussé (secrets régénérés) remplace l'artefact de son
+  étiquette. L'annotation d'origine reste déclarée par celui qui pousse, sans `spec.verify`. Une
+  source sert toujours plusieurs `Kustomization`. Le point 6 et l'écart des conséquences ci-dessous
+  se lisent avec cette précision. **À prouver en grappe (L.5).**
+
 ## Conséquences
 
 - **Kongruenz, à `main`, est jugé conforme v2** sans modification ; un test le prouve en lisant le

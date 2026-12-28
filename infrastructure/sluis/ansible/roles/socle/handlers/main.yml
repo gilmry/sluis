@@ -13,3 +13,8 @@
   ansible.builtin.systemd_service:
     name: systemd-journald
     state: restarted
+
+- name: Redémarrer le résolveur
+  ansible.builtin.systemd_service:
+    name: systemd-resolved
+    state: restarted
