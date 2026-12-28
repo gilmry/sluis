@@ -162,6 +162,8 @@ Ce qui est exposé ne détient rien ; ce qui détient n'est pas exposé. Le Slui
 
 Le mode serveur est décrit pas à pas dans [docs/DEMARRAGE.md](docs/DEMARRAGE.md), vérification et dépannage compris.
 
+Ce que les essais ont appris, mesures et échecs compris : [docs/ENSEIGNEMENTS.md](docs/ENSEIGNEMENTS.md). Essais joués et coût des machines : [docs/essais](docs/essais/README.md).
+
 ## Généalogie
 
 Sluis ne part pas de zéro. Il assemble ce qui existe déjà :

@@ -225,3 +225,17 @@ et secrets du cluster, volumes des pods de l'autre. Aucune entrée dans
   mandataire filtré.
 - **Rendre une machine ou un compartiment** : impossible par ces outils, et
   voulu.
+
+## Sluis Archipel : une petite machine par application
+
+`archipel.sh` loue, configure, vérifie et détruit une île (ADR-052, ADR-054). `archipel.sh` sans argument
+donne ses commandes. À jouer d'abord sans rien louer, sur une machine virtuelle locale :
+
+```bash
+infrastructure/sluis/archipel/repetition.sh lever
+infrastructure/sluis/archipel/repetition.sh jouer     # ARCHIPEL_REPETITION_MOTEUR=k3s pour K3s
+infrastructure/sluis/archipel/repetition.sh baisser
+```
+
+Ce qui manque à une saveur pour un niveau (ADR-056) :
+`python3 infrastructure/sluis/recettes/recettes.py niveau basic docker --rgpd`
