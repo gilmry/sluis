@@ -51,6 +51,8 @@ table inet sluis_filtre {
     # Traefik. Ses ports publiés par Docker ou par K3s passent en réalité par
     # la chaîne de transfert qu'ils gèrent ; cette règle couvre l'écoute
     # directe.
+{% if socle_ports_publics %}
     tcp dport { {{ socle_ports_publics | join(', ') }} } accept
+{% endif %}
   }
 }

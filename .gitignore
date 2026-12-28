@@ -18,3 +18,5 @@ kubeconfig
 /sluis-audit.jsonl
 /sluis-oauth.json
 /sluis-derogation.json
+
+__pycache__/

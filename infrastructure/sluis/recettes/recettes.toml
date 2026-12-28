@@ -1,0 +1,211 @@
+# Catalogue des recettes de Sluis (ADR-056). Une recette = une mesure, une preuve.
+#
+# niveau      basic, important ou essential : le premier niveau qui l'exige ICI. Choix de Sluis, pas le
+#             classement du CCB : `exigences` ne cite que des identifiants déjà rattachés dans
+#             foyer/skills/conformite.md, sans le texte du CCB (TLP:GREEN).
+# rgpd        exigée dès la première donnée personnelle, quel que soit le niveau
+# couche      plateforme, application ou organisation : qui la porte
+# saveurs     docker, k3s, managee ; absent = toutes
+# etat        prouvee (la preuve a été jouée), ecrite (code ou document présent), absente
+# preuve      commande ou document ; obligatoire si l'état est « prouvee »
+
+[[recette]]
+id = "volume-chiffre"
+titre = "Données sur un volume chiffré, clé hors de la machine"
+niveau = "basic"
+rgpd = true
+couche = "plateforme"
+saveurs = ["docker", "k3s"]
+etat = "prouvee"
+preuve = "archipel/repetition.sh jouer"
+
+[[recette]]
+id = "second-facteur-administration"
+titre = "Clé et code exigés pour administrer"
+niveau = "basic"
+rgpd = true
+couche = "plateforme"
+saveurs = ["docker", "k3s"]
+exigences = ["PR.AA-03.2"]
+etat = "prouvee"
+preuve = "archipel.sh verifier"
+
+[[recette]]
+id = "pare-feu-refus"
+titre = "Tout port fermé sauf décision, au réseau et sur la machine"
+niveau = "basic"
+rgpd = true
+couche = "plateforme"
+saveurs = ["docker", "k3s"]
+etat = "ecrite"
+preuve = "archipel/repetition.sh jouer"
+
+[[recette]]
+id = "correctifs-systeme"
+titre = "Correctifs de sécurité du système installés seuls"
+niveau = "basic"
+rgpd = true
+couche = "plateforme"
+saveurs = ["docker", "k3s"]
+exigences = ["ID.AM-08.2"]
+etat = "ecrite"
+
+[[recette]]
+id = "secrets-hors-du-code"
+titre = "Aucun secret dans un dépôt ni dans une image"
+niveau = "basic"
+rgpd = true
+couche = "application"
+exigences = ["PR.AA-01.1"]
+etat = "ecrite"
+
+[[recette]]
+id = "second-facteur-application"
+titre = "Second facteur pour les comptes de l'application"
+niveau = "basic"
+rgpd = true
+couche = "application"
+exigences = ["PR.AA-03.2"]
+etat = "ecrite"
+
+[[recette]]
+id = "moindre-privilege"
+titre = "Chaque rôle n'a que ses droits, refus testés"
+niveau = "basic"
+rgpd = true
+couche = "application"
+exigences = ["PR.AA-05.3"]
+etat = "ecrite"
+
+[[recette]]
+id = "inventaire-logiciel"
+titre = "Nomenclature des composants de chaque version, vulnérabilités relevées"
+niveau = "basic"
+couche = "application"
+exigences = ["ID.AM-02.1", "ID.RA-01.1"]
+etat = "ecrite"
+
+[[recette]]
+id = "sauvegarde-hors-region"
+titre = "Sauvegarde chiffrée avant l'envoi, dans une autre région, verrouillée"
+niveau = "basic"
+rgpd = true
+couche = "plateforme"
+etat = "ecrite"
+
+[[recette]]
+id = "restauration-prouvee"
+titre = "Restauration rejouée, avec sa durée"
+niveau = "basic"
+rgpd = true
+couche = "plateforme"
+etat = "absente"
+
+[[recette]]
+id = "expiration-des-copies"
+titre = "Sauvegardes et versions remplacées expirent (ADR-055)"
+niveau = "important"
+rgpd = true
+couche = "plateforme"
+etat = "absente"
+
+[[recette]]
+id = "effacement-et-export"
+titre = "Effacer, exporter et corriger les données d'une personne ; effacements rejoués après restauration"
+niveau = "important"
+rgpd = true
+couche = "application"
+etat = "ecrite"
+
+[[recette]]
+id = "registre-des-traitements"
+titre = "Registre : finalité, base légale, durée, destinataires ; analyse d'impact décidée"
+niveau = "important"
+rgpd = true
+couche = "organisation"
+etat = "absente"
+
+[[recette]]
+id = "contrat-hebergeur"
+titre = "Contrat de sous-traitance avec chaque hébergeur et prestataire"
+niveau = "important"
+rgpd = true
+couche = "organisation"
+etat = "absente"
+
+[[recette]]
+id = "violation-72-heures"
+titre = "Procédure de violation : qui décide, qui notifie, sous 72 heures"
+niveau = "basic"
+rgpd = true
+couche = "organisation"
+etat = "absente"
+
+[[recette]]
+id = "separation-des-zones"
+titre = "Une île ou un espace de noms par zone, refus réseau par défaut"
+niveau = "important"
+couche = "plateforme"
+etat = "ecrite"
+
+[[recette]]
+id = "derive-nulle"
+titre = "Contrôle de dérive à zéro changement"
+niveau = "important"
+couche = "plateforme"
+saveurs = ["docker", "k3s"]
+etat = "prouvee"
+preuve = "archipel.sh verifier"
+
+[[recette]]
+id = "journaux-hors-machine"
+titre = "Journaux et alertes hors de la machine qu'ils surveillent"
+niveau = "important"
+couche = "plateforme"
+etat = "absente"
+
+[[recette]]
+id = "plan-de-vulnerabilites"
+titre = "Plan de gestion des vulnérabilités, délais compris (ADR-051)"
+niveau = "important"
+couche = "application"
+exigences = ["ID.RA-08.1", "PR.PS-02.1"]
+etat = "ecrite"
+
+[[recette]]
+id = "contrat-openapi-a-l-entree"
+titre = "Requêtes hors contrat vues ou refusées à l'entrée"
+niveau = "important"
+couche = "plateforme"
+etat = "absente"
+
+[[recette]]
+id = "flux-cartographies"
+titre = "Flux de données dessinés et tenus à jour"
+niveau = "essential"
+couche = "application"
+exigences = ["ID.AM-03.3"]
+etat = "ecrite"
+
+[[recette]]
+id = "chiffrement-interne"
+titre = "Trafic interne chiffré et authentifié"
+niveau = "essential"
+couche = "plateforme"
+exigences = ["PR.DS-02.2"]
+etat = "absente"
+
+[[recette]]
+id = "detection-et-confinement"
+titre = "Détection au noyau, isolement et preuves conservées (ADR-050)"
+niveau = "essential"
+couche = "plateforme"
+etat = "absente"
+
+[[recette]]
+id = "evaluation-independante"
+titre = "Relecture par un tiers, écarts tracés"
+niveau = "essential"
+couche = "organisation"
+exigences = ["ID.IM-03.7"]
+etat = "absente"

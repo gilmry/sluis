@@ -104,6 +104,10 @@ ferment cet écart.
 - si le même commit est repoussé sous `dev` avec un autre contenu (secrets régénérés), c'est
   l'artefact courant de l'étiquette qui est épinglé.
 
+**Tranché le 2026-12-15 par le PO : option 2** (étiquette par commit, story L.4c). Le harnais de
+Kongruenz pousse l'étiquette du commit, et l'exécutant la vise en levant l'empreinte dans le même
+correctif : l'écart à ADR-047 § 4 est fermé (ADR-048, précision du 2026-12-15).
+
 ## L4b-6 — Lire la source seulement après la demande traitée · [à confirmer]
 
 - **Option 1 (appliquée)** : la source est lue d'un seul tenant
