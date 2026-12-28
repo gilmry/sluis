@@ -71,6 +71,9 @@ ceux qui sont amendés le disent dans leur ligne.
 | [ADR-051](ADR-051-correctif-de-securite-automatique.md) | Correctif de sécurité obligatoire : départ automatique après un délai de veto (5 h critique, 18 h haute), pyramide et mutants verts, page de maintenance plutôt que retour à la version vulnérable, budget API dédié de 50 $ par mois · amende ADR-000 | non | acceptée le 2026-12-17 |
 | [ADR-052](ADR-052-sluis-archipel.md) | Sluis Archipel : une petite machine par application, une supervision à part, l'agent sans clé de production · amende ADR-037 pour l'Archipel seulement | non | proposée le 2026-12-27, **contresignée le 2026-12-27** |
 | [ADR-053](ADR-053-passkeys-synchronisees.md) | Passkeys synchronisées pour le superviseur, sans clé matérielle · amende ADR-040, ADR-042 et ADR-045 | non | proposée le 2026-12-27, **contresignée le 2026-12-27** |
+| [ADR-054](ADR-054-saveurs-de-sluis.md) | Saveurs de Sluis : un catalogue de recettes, plusieurs endroits où les poser | non | proposée le 2026-12-27, **contresignée le 2026-12-28** |
+| [ADR-055](ADR-055-cycle-des-sauvegardes-et-archives.md) | Cycle des sauvegardes et des archives : classes S3, durées, expiration | non | proposée le 2026-12-27, **contresignée le 2026-12-28** |
+| [ADR-056](ADR-056-niveaux-de-recettes.md) | Un niveau pour chaque recette, du minimum RGPD à CyFun Essential | non | proposée le 2026-12-27, **contresignée le 2026-12-28** |
 
 Tout point marqué irréversible exige une validation humaine explicite
 avant d'être mis en œuvre. ADR-007 est le seul du lot qui assouplit un
