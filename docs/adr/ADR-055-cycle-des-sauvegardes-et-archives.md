@@ -1,6 +1,6 @@
 # ADR-055 : Cycle des sauvegardes et des archives, du stockage courant à l'archive froide
 
-- **Statut** : Proposé le 2026-12-27, à contresigner par le superviseur.
+- **Statut** : Proposé le 2026-12-27, **contresigné le 2026-12-28** par le superviseur.
 - **Demande du superviseur du 2026-12-27** : une stratégie d'archivage S3, accès rare, puis froid.
 - **Complète** ADR-027, ADR-035 et ADR-045 (point 5) : lieu, chiffrement et verrou sont inchangés.
 - **Irréversible** : oui pour ce qui expire. Une durée se raccourcit par une décision écrite.

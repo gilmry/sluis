@@ -1,6 +1,6 @@
 # ADR-054 : Les saveurs de Sluis, un socle commun et une seule source de recettes
 
-- **Statut** : Proposé le 2026-12-27, à contresigner par le superviseur.
+- **Statut** : Proposé le 2026-12-27, **contresigné le 2026-12-28** par le superviseur.
 - **Demande du superviseur du 2026-12-27** : pousser l'Archipel jusqu'au bout ; étudier de petites
   machines dans un Kubernetes managé ou un K3s qu'il gère ; faire de Sluis « un couteau suisse des
   déploiements avec une centralisation des recettes » ; préférer ce qu'il maîtrise lui-même.

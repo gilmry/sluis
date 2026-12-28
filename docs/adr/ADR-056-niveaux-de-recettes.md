@@ -1,6 +1,6 @@
 # ADR-056 : Un niveau pour chaque recette, du minimum RGPD à CyFun Essential
 
-- **Statut** : Proposé le 2026-12-27, à contresigner par le superviseur.
+- **Statut** : Proposé le 2026-12-27, **contresigné le 2026-12-28** par le superviseur.
 - **Demande du superviseur du 2026-12-27** : modéliser dans les recettes un « minimum RGPD » et des
   niveaux « aligné CyFun » Basic, Important et Essential.
 - **S'articule avec** ADR-054 (saveurs), ADR-055 (durées), `foyer/skills/conformite.md` §2bis à §2quater.
