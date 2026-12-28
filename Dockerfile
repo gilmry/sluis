@@ -19,7 +19,7 @@
 # mode qui a un sens derrière Traefik. Le mode stdio se lance en local depuis
 # un binaire, pas depuis un conteneur exposé sur un réseau.
 
-FROM rust:1.98-bookworm AS constructeur
+FROM rust:1.100-bookworm AS constructeur
 WORKDIR /src
 
 # Les dépendances d'abord, pour que le cache de couche survive à une
