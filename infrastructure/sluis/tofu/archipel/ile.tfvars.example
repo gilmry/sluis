@@ -1,0 +1,13 @@
+# Copier vers ~/.config/sluis-infra/archipel/<île>.tfvars : jamais dans le dépôt.
+# Le projet, le nom de l'île et la clé SSH viennent d'archipel.sh.
+jetable              = true
+gabarit              = "d2-2"
+moteur               = "docker"
+region               = "GRA11"
+ssh_sources_admises  = ["192.0.2.10/32"]
+ports_publics        = []
+
+# Jeton OVHcloud (https://auth.eu.ovhcloud.com/api/createToken), borné au projet :
+#   GET, POST, PUT, DELETE  /cloud/project/<projet>/*
+#   GET, POST, PUT, DELETE  /publicCloud/project/<projet>/*
+# Les chemins de l'API v2 s'écrivent SANS « /v2 » : avec, le jeton est créé et tout est refusé (403).

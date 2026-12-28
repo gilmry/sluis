@@ -122,10 +122,10 @@ impl Executeur for Grappe {
         let demande = derniere("ocirepository");
         let a: Vec<&str> = arguments.iter().map(String::as_str).collect();
         let sortie = if a.contains(&"get") && a.contains(&"ocirepository") {
-            format!("{demande}|dev@{EMPREINTE}|main@sha1:{REVISION}")
+            format!("{demande}|{REVISION}@{EMPREINTE}|main@sha1:{REVISION}")
         } else if a.contains(&"get") && a.contains(&"kustomization") {
             format!(
-                "{}|True|dev@{EMPREINTE}|main@sha1:{REVISION}",
+                "{}|True|{REVISION}@{EMPREINTE}|main@sha1:{REVISION}",
                 derniere("kustomization")
             )
         } else {

@@ -18,6 +18,8 @@
   ansible.builtin.command: gpg --show-keys --with-colons /etc/apt/keyrings/docker.asc
   register: docker_cle
   changed_when: false
+  # Lecture seule : sautée en --check, elle ferait échouer tout contrôle de dérive.
+  check_mode: false
 
 - name: Refuser une clé dont l'empreinte n'est pas celle attendue
   ansible.builtin.assert:
@@ -72,6 +74,27 @@
       # Images, conteneurs et volumes sur le volume chiffré (rôle chiffrement).
       data-root: "{{ chiffrement_point }}/docker"
   notify: Redémarrer Docker
+
+# `data-root` ne déplace pas containerd, où Docker 29 range images et couches.
+- name: Répertoire de configuration de containerd
+  ansible.builtin.file:
+    path: /etc/containerd
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Images et couches de conteneurs sur le volume chiffré
+  ansible.builtin.copy:
+    dest: /etc/containerd/config.toml
+    content: |
+      version = 3
+      root = "{{ chiffrement_point }}/containerd"
+      disabled_plugins = ["io.containerd.grpc.v1.cri"]
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Redémarrer containerd
 
 - name: Installer Docker
   ansible.builtin.apt:
