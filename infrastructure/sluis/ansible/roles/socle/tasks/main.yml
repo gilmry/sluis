@@ -1,3 +1,15 @@
+# Une machine neuve installe d'abord ses correctifs : le verrou d'apt est tenu, et dbus
+# redémarre sous Ansible (constaté sur une machine louée, le 2026-12-27). On attend la fin,
+# on ne l'interrompt pas : ce sont des correctifs de sécurité.
+- name: Attendre la fin des correctifs automatiques du système
+  ansible.builtin.command: systemctl show -p ActiveState --value apt-daily.service apt-daily-upgrade.service
+  register: socle_correctifs
+  until: socle_correctifs.rc == 0 and 'activating' not in socle_correctifs.stdout and 'deactivating' not in socle_correctifs.stdout
+  retries: 120
+  delay: 10
+  changed_when: false
+  check_mode: false
+
 - name: Exiger les sources SSH admises
   ansible.builtin.assert:
     that:
@@ -32,6 +44,15 @@
     group: root
     mode: "0644"
 
+# Absent d'une Debian 13 neuve (constaté à la répétition du 2026-12-27).
+- name: Répertoire des réglages du journal
+  ansible.builtin.file:
+    path: /etc/systemd/journald.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
 - name: Journal système persistant
   ansible.builtin.copy:
     dest: /etc/systemd/journald.conf.d/10-sluis.conf
@@ -43,6 +64,28 @@
     group: root
     mode: "0644"
   notify: Redémarrer journald
+
+# Résolution de noms par diffusion locale : inutile sur un serveur, et un port
+# de plus à l'écoute (5355) sur l'interface publique.
+- name: Répertoire des réglages du résolveur
+  ansible.builtin.file:
+    path: /etc/systemd/resolved.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Couper LLMNR et mDNS
+  ansible.builtin.copy:
+    dest: /etc/systemd/resolved.conf.d/10-sluis.conf
+    content: |
+      [Resolve]
+      LLMNR=no
+      MulticastDNS=no
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Redémarrer le résolveur
 
 # ── SSH ──────────────────────────────────────────────────────────────────────
 #
@@ -139,3 +182,10 @@
     name: nftables
     enabled: true
     state: started
+
+# Tout de suite, pas à la fin du passage : si un rôle suivant échoue (volume
+# chiffré absent), Ansible abandonne les rechargements en attente, et le
+# passage d'après ne les redemande pas puisque les fichiers sont déjà bons.
+# sshd resterait non durci (constaté à la répétition du 2026-12-27).
+- name: Appliquer les rechargements du socle avant tout autre rôle
+  ansible.builtin.meta: flush_handlers

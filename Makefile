@@ -13,7 +13,7 @@ CARGO ?= cargo
 .DEFAULT_GOAL := aide
 
 .PHONY: aide setup fmt fmt-check lint test doc ci secret-scan sbom purete contrat \
-	contrat-kongruenz depot-kongruenz shellcheck test-tireur
+	contrat-kongruenz depot-kongruenz shellcheck test-tireur test-essais
 
 aide: ## Affiche cette aide
 	@grep -hE '^[a-z][a-zA-Z0-9_-]*:.*?## ' $(MAKEFILE_LIST) \
@@ -83,7 +83,8 @@ sbom: ## Produit la nomenclature CycloneDX (plancher)
 # Les scripts shell livrés. shellcheck local s'il existe, sinon son image :
 # on ne saute pas la vérification faute d'outil.
 SCRIPTS_SH := tools/tireur-etiquette-signee.sh.example tests/tireur/tests.sh \
-	infrastructure/sluis/deployer.sh
+	infrastructure/sluis/deployer.sh infrastructure/sluis/archipel.sh \
+	infrastructure/sluis/archipel/repetition.sh
 SHELLCHECK_IMAGE ?= koalaman/shellcheck:stable
 
 shellcheck: ## shellcheck des scripts du tireur (plancher)
@@ -98,6 +99,9 @@ shellcheck: ## shellcheck des scripts du tireur (plancher)
 # déploie) : il tourne donc dans un conteneur jetable, en local comme en CI,
 # et jamais en root sur la machine de travail.
 TIREUR_IMAGE ?= debian:stable-slim
+
+test-essais: ## Registre public des essais : règles de saisie, et page à jour
+	cd infrastructure/sluis/essais && python3 test_essais.py && python3 -I essais.py publier --verifier
 
 test-tireur: ## Tests du tireur d'étiquette signée (ADR-013), en conteneur
 	docker run --rm -v "$(CURDIR):/src:ro" -w /src $(TIREUR_IMAGE) bash -c '\
