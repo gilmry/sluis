@@ -37,7 +37,8 @@ Utiliser le mode strict (« compliance »), essayé un jour avant d'être posé 
 retire plus, même par son propriétaire. À rejouer chez votre fournisseur.
 
 **Un droit non accordé n'est pas un droit refusé.** Le propriétaire de l'espace gardait des droits que la politique
-ne mentionnait pas. Écrire des refus explicites, puis jouer l'attaque avec la clé du serveur : lire, écraser, effacer.
+ne mentionnait pas. Écrire des refus explicites, puis jouer l'attaque avec la clé du serveur : lire et effacer
+sont refusés ; écraser est accepté, puisque c'est un dépôt, mais la première version doit rester lisible et identique.
 
 **Changer d'espace ou de clé casse la suite des copies, sans alerte.** Les dépôts suivants partaient sans leur
 dépôt complet, donc irrécupérables. Tout changement force désormais un dépôt complet.
@@ -118,7 +119,11 @@ automatiquement, et faire apparaître les pare-feu dans l'inventaire : ils sont 
 personne n'a pas levé l'isolement ; sinon l'automatisme rouvre la porte à l'intrus.
 
 **Un filtre en service n'est pas un filtre qui filtre.** Il tournait sans avoir chargé le contrat d'API. Une requête
-interdite, envoyée du dehors, fait maintenant partie de la pose.
+interdite, envoyée du dehors, fait maintenant partie de la pose. Il en faut aussi une permise : avec un contrat illisible,
+CrowdSec 1.8.3 se disait en bonne santé et refusait tout.
+
+**Une valeur refusée peut rester dans les journaux.** Le message du filtre, le journal d'accès du proxy et la base
+d'alertes peuvent chacun la garder. Envoyer une valeur témoin et la chercher partout.
 
 **Un gestionnaire d'alertes redémarré peut taire la panne suivante.** Il avait oublié ses envois. La panne est redite,
 et l'essai le vérifie. Garder un second chemin d'alerte, indépendant du premier.
@@ -152,7 +157,8 @@ La plupart de nos faux résultats venaient de l'épreuve, pas du système.
 - **Montrer d'abord que l'attaque réussit sans la défense.** Sans ce témoin, un vert ne prouve rien.
 - **Vérifier que le défaut voulu a bien eu lieu.** Notre version « malade » ne démarrait même pas.
 - **Se méfier de `commande | grep -q motif` sous `pipefail`.** `grep -q` s'arrête au premier résultat, la commande est
-  coupée, et l'échec se lit à l'envers. Écrire la sortie dans un fichier, puis la lire.
+  coupée, et l'échec se lit à l'envers. Écrire la sortie dans un fichier, puis la lire avec `if grep …; then exit 1; fi` : sous `set -e`,
+  une commande précédée de `!` n'arrête jamais le script.
 - **Garder la sortie.** Un essai annoncé vert sans sortie conservée ne compte pas ; il se rejoue.
 - **Ne rien lancer à la main pendant un contrôle.** Une purge jouée à côté a faussé la comparaison des bases.
 - **N'ouvrir qu'une connexion SSH maîtresse par prise.** L'ancienne, en expirant, coupait la nouvelle. Notre première
