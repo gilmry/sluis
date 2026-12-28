@@ -1,3 +1,8 @@
+- name: Redémarrer containerd
+  ansible.builtin.systemd_service:
+    name: containerd
+    state: restarted
+
 - name: Redémarrer Docker
   ansible.builtin.systemd_service:
     name: docker

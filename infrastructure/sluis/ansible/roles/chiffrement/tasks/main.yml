@@ -47,6 +47,10 @@
     group: root
     mode: "0600"
 
+# RequiresMountsFor ne suffit pas : le volume est monté à la main, systemd ne lui connaît
+# aucune unité, et la dépendance est sans effet. K3s démarrait verrouillé et écrivait en
+# clair (constaté à la répétition du 2026-12-27). Seule l'assertion refuse le démarrage.
+#
 # Aucune entrée dans /etc/crypttab : un déverrouillage automatique exigerait
 # la clé sur la machine. Les services qui écrivent sur le volume (Docker sur
 # la machine Sluis, K3s sur le nœud) l'attendent au lieu d'écrire, à vide,
@@ -66,6 +70,7 @@
     content: |
       [Unit]
       RequiresMountsFor={{ chiffrement_point }}
+      AssertPathIsMountPoint={{ chiffrement_point }}
     owner: root
     group: root
     mode: "0644"

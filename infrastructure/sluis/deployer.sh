@@ -352,6 +352,7 @@ deverrouiller() {
   ouvrir "$1"
   distant "set -e
     if ! findmnt -n /srv/chiffre >/dev/null; then
+      if [ -n \"\$(sudo find /srv/chiffre -mindepth 1 -print -quit)\" ]; then echo 'Refus : des données en clair attendent sous le volume, à examiner avant de le monter.' >&2; exit 1; fi
       sudo test -e /dev/mapper/sluis_chiffre || sudo cryptsetup open /srv/chiffre.luks sluis_chiffre
       sudo mount /dev/mapper/sluis_chiffre /srv/chiffre
     fi
@@ -567,23 +568,23 @@ regles_infra() {
     { "method": "GET",  "path": "/cloud/project/*" },
     { "method": "POST", "path": "/cloud/project/*" },
     { "method": "PUT",  "path": "/cloud/project/*" },
-    { "method": "GET",  "path": "/v2/publicCloud/project/*" },
-    { "method": "POST", "path": "/v2/publicCloud/project/*" },
-    { "method": "PUT",  "path": "/v2/publicCloud/project/*" },
+    { "method": "GET",  "path": "/publicCloud/project/*" },
+    { "method": "POST", "path": "/publicCloud/project/*" },
+    { "method": "PUT",  "path": "/publicCloud/project/*" },
     { "method": "GET",  "path": "/vrack" },
     { "method": "GET",  "path": "/vrack/*" },
     { "method": "POST", "path": "/vrack/*" },
     { "method": "PUT",  "path": "/vrack/*" },
-    { "method": "GET",  "path": "/v2/okms/*" },
-    { "method": "POST", "path": "/v2/okms/*" },
-    { "method": "PUT",  "path": "/v2/okms/*" },
+    { "method": "GET",  "path": "/okms/*" },
+    { "method": "POST", "path": "/okms/*" },
+    { "method": "PUT",  "path": "/okms/*" },
     { "method": "GET",  "path": "/me/api/oauth2/client" },
     { "method": "GET",  "path": "/me/api/oauth2/client/*" },
     { "method": "POST", "path": "/me/api/oauth2/client" },
     { "method": "PUT",  "path": "/me/api/oauth2/client/*" },
-    { "method": "GET",  "path": "/v2/iam/*" },
-    { "method": "POST", "path": "/v2/iam/policy" },
-    { "method": "PUT",  "path": "/v2/iam/policy/*" }
+    { "method": "GET",  "path": "/iam/*" },
+    { "method": "POST", "path": "/iam/policy" },
+    { "method": "PUT",  "path": "/iam/policy/*" }
   ]
 }
 JSON
