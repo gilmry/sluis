@@ -47,7 +47,7 @@ jobs:
       # kustomize ni argocd : c'est NFR-06, et c'est ce qui permet à la CI de
       # tourner sur une machine nue.
       - name: Secrets (diff et historique)
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
